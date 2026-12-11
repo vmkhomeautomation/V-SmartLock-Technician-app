@@ -12,6 +12,38 @@
 </head>
 <body class="antialiased">
 
+  <!-- PIN Lock Screen -->
+  <div id="pinScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-sm w-full bg-white rounded-2xl shadow-2xl p-6 space-y-5">
+      <div class="text-center">
+        <div class="w-12 h-12 mx-auto rounded-xl bg-amber-500 text-slate-950 font-extrabold text-2xl flex items-center justify-center shadow">V</div>
+        <h2 class="text-lg font-extrabold text-slate-900 mt-3">Vsmartlock Dispatch Lock</h2>
+        <p class="text-xs text-slate-500 mt-1">Piliin ang role at ilagay ang PIN code.</p>
+      </div>
+
+      <form onsubmit="handlePinLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Access Role</label>
+          <select id="pinRole" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-semibold">
+            <option value="admin">Admin (Full Access + Payouts)</option>
+            <option value="tech">Technician (Dispatch &amp; Status Only)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">PIN Code</label>
+          <input id="pinInput" type="password" inputmode="numeric" maxlength="8" required placeholder="Enter PIN"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-center tracking-widest text-base font-extrabold focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          <p id="pinError" class="text-xs text-rose-600 font-semibold mt-1 hidden">Maling PIN para sa napiling role.</p>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm shadow transition">
+          Unlock Portal
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Top Bar -->
   <header class="sticky top-0 z-40 bg-slate-950 text-white border-b border-slate-800 shadow-lg">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -22,9 +54,10 @@
           <p class="text-xs text-slate-400">Vsmartlock Home Automation Technology &bull; Field Operations &amp; Payout Calculator</p>
         </div>
       </div>
-      <div class="flex items-center gap-2 text-xs">
-        <span class="px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">20% Admin Split Active</span>
-        <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition">Export CSV</button>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span id="roleBadge" class="px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">20% Admin Split Active</span>
+        <button onclick="exportCSV()" class="admin-only px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition">Export CSV</button>
+        <button onclick="lockPortal()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 font-semibold border border-rose-500/30 transition">Lock</button>
       </div>
     </div>
   </header>
@@ -32,7 +65,7 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
     <!-- Summary KPI Cards -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <section class="admin-only grid grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
         <span class="text-xs font-bold uppercase text-slate-500">Total Dispatches</span>
         <p id="kpiTotalJobs" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
@@ -180,7 +213,56 @@
   </main>
 
   <script>
+    const AUTH_PINS = {
+      admin: "0811", // Palitan ng sarili mong Admin PIN
+      tech: "0423"   // Palitan ng sarili mong Technician PIN
+    };
+
+    let currentRole = sessionStorage.getItem("vsmartlock_role") || null;
     let jobs = JSON.parse(localStorage.getItem("vsmartlock_tech_dispatches") || "[]");
+
+    function handlePinLogin(e) {
+      e.preventDefault();
+      const role = document.getElementById("pinRole").value;
+      const entered = document.getElementById("pinInput").value.trim();
+      const errEl = document.getElementById("pinError");
+
+      if (AUTH_PINS[role] === entered) {
+        currentRole = role;
+        sessionStorage.setItem("vsmartlock_role", role);
+        errEl.classList.add("hidden");
+        document.getElementById("pinInput").value = "";
+        applyRoleAccess();
+      } else {
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    function lockPortal() {
+      currentRole = null;
+      sessionStorage.removeItem("vsmartlock_role");
+      applyRoleAccess();
+    }
+
+    function applyRoleAccess() {
+      const lockScreen = document.getElementById("pinScreen");
+      if (!currentRole) {
+        lockScreen.classList.remove("hidden");
+        return;
+      }
+      lockScreen.classList.add("hidden");
+
+      const isAdmin = currentRole === "admin";
+      const badge = document.getElementById("roleBadge");
+      if (badge) {
+        badge.textContent = isAdmin ? "Admin Mode (20% Split Active)" : "Technician Mode";
+      }
+
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.classList.toggle("hidden", !isAdmin);
+      });
+      renderJobs();
+    }
 
     function peso(n) {
       return "₱" + Math.round(n).toLocaleString("en-PH");
@@ -254,6 +336,7 @@
     }
 
     function deleteJob(id) {
+      if (currentRole !== "admin") return;
       jobs = jobs.filter(j => j.id !== id);
       localStorage.setItem("vsmartlock_tech_dispatches", JSON.stringify(jobs));
       renderJobs();
@@ -279,6 +362,7 @@
     function renderJobs() {
       const filter = document.getElementById("statusFilter").value;
       const filtered = filter === "All" ? jobs : jobs.filter(j => j.status === filter);
+      const isAdmin = currentRole === "admin";
 
       const grossSum = jobs.reduce((s, j) => s + j.grossTotal, 0);
       const adminSum = jobs.reduce((s, j) => s + j.adminFee, 0);
@@ -316,13 +400,13 @@
           <div class="text-xs text-slate-700 font-medium">${j.qty}x ${j.serviceLabel} ${j.jobNotes ? '— ' + j.jobNotes : ''}</div>
           <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="space-x-3">
-              <span>Gross: <strong>${peso(j.grossTotal)}</strong></span>
-              <span class="text-amber-700">Admin 20%: <strong>${peso(j.adminFee)}</strong></span>
-              <span class="text-emerald-700">Tech Net: <strong>${peso(j.techNet)}</strong></span>
+              <span>Collect: <strong>${peso(j.grossTotal)}</strong></span>
+              ${isAdmin ? `<span class="text-amber-700">Admin 20%: <strong>${peso(j.adminFee)}</strong></span>` : ''}
+              ${isAdmin ? `<span class="text-emerald-700">Tech Net: <strong>${peso(j.techNet)}</strong></span>` : ''}
             </div>
             <div class="flex items-center gap-2">
               <button onclick="sendWhatsAppSlip('${j.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Send Slip</button>
-              <button onclick="deleteJob('${j.id}')" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>
+              ${isAdmin ? `<button onclick="deleteJob('${j.id}')" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
             </div>
           </div>
         </div>
@@ -330,7 +414,7 @@
     }
 
     function exportCSV() {
-      if (jobs.length === 0) return;
+      if (currentRole !== "admin" || jobs.length === 0) return;
       const headers = ["ID", "Date", "Technician", "Customer", "Phone", "Address", "Service", "Qty", "Gross", "Admin20%", "TechNet", "Status"];
       const rows = jobs.map(j => [j.id, j.jobDate, j.techName, j.custName, j.custPhone, `"${j.siteAddress}"`, `"${j.serviceLabel}"`, j.qty, j.grossTotal, j.adminFee, j.techNet, j.status]);
       const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
@@ -343,7 +427,7 @@
     }
 
     recalc();
-    renderJobs();
+    applyRoleAccess();
   </script>
 </body>
 </html>
