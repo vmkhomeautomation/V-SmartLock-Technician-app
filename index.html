@@ -12,62 +12,84 @@
 </head>
 <body class="antialiased">
 
-  <!-- PIN Lock Screen (Manual PIN Only) -->
-  <div id="pinScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="max-w-sm w-full bg-white rounded-2xl shadow-2xl p-6 space-y-5">
+  <!-- Firebase Login & Technician Self-Registration Screen -->
+  <div id="loginScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="max-w-sm w-full bg-white rounded-2xl shadow-2xl p-6 space-y-5 my-auto">
       <div class="text-center">
         <div class="w-12 h-12 mx-auto rounded-xl bg-amber-500 text-slate-950 font-extrabold text-2xl flex items-center justify-center shadow">V</div>
-        <h2 class="text-lg font-extrabold text-slate-900 mt-3">Vsmartlock Dispatch Lock</h2>
-        <p class="text-xs text-slate-500 mt-1">Ilagay ang iyong PIN code para makapasok.</p>
+        <h2 class="text-lg font-extrabold text-slate-900 mt-3">Vsmartlock Dispatch Portal</h2>
+        <p class="text-xs text-slate-500 mt-1">Mag-sign in o mag-register bilang technician.</p>
       </div>
 
-      <form onsubmit="handlePinLogin(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">PIN Code</label>
-          <input id="pinInput" type="password" inputmode="numeric" maxlength="8" required placeholder="Enter PIN"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-center tracking-widest text-lg font-extrabold focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-          <p id="pinError" class="text-xs text-rose-600 font-semibold mt-1 hidden">Maling PIN code. Subukan muli.</p>
-        </div>
-
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm shadow transition">
-          Unlock Portal
+      <!-- Mode Switcher Tabs -->
+      <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-extrabold">
+        <button type="button" id="tabSignIn" onclick="switchAuthTab('signin')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">
+          Sign In
         </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Change PIN Modal -->
-  <div id="changePinModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="max-w-sm w-full bg-white rounded-2xl shadow-2xl p-6 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="text-base font-extrabold text-slate-900">Palitan ang Iyong PIN</h3>
-          <p id="changePinUserLabel" class="text-xs text-slate-500">Account</p>
-        </div>
-        <button type="button" onclick="closeChangePin()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+        <button type="button" id="tabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-slate-500 hover:text-slate-900 transition">
+          Tech Register
+        </button>
       </div>
 
-      <form onsubmit="handleChangePin(event)" class="space-y-3">
+      <!-- Sign In Form -->
+      <form id="signInForm" onsubmit="handleEmailLogin(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Kasalukuyang PIN</label>
-          <input id="oldPinInput" type="password" inputmode="numeric" maxlength="8" required placeholder="Current PIN"
-            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-center tracking-widest font-bold" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+          <input id="loginEmail" type="email" required placeholder="name@example.com"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none" />
         </div>
+
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Bagong PIN (4–8 digits)</label>
-          <input id="newPinInput" type="password" inputmode="numeric" minlength="4" maxlength="8" required placeholder="New PIN"
-            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-center tracking-widest font-bold" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+          <input id="loginPassword" type="password" required placeholder="Enter password"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          <p id="loginError" class="text-xs text-rose-600 font-semibold mt-1 hidden">Mali ang email o password.</p>
         </div>
+
+        <button id="loginBtn" type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm shadow transition">
+          Sign In
+        </button>
+
+        <div class="border-t border-slate-100 pt-3 text-center">
+          <button type="button" onclick="handleResetPassword()" class="text-xs font-semibold text-amber-700 hover:underline">
+            Nakalimutan ang password? Magpadala ng reset link
+          </button>
+          <p id="resetInfo" class="text-xs text-emerald-700 font-semibold mt-1 hidden"></p>
+        </div>
+      </form>
+
+      <!-- Technician Self-Registration Form -->
+      <form id="registerForm" onsubmit="handleTechRegister(event)" class="space-y-3 hidden">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Ulitin ang Bagong PIN</label>
-          <input id="confirmPinInput" type="password" inputmode="numeric" minlength="4" maxlength="8" required placeholder="Confirm New PIN"
-            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-center tracking-widest font-bold" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">Full Name ng Technician *</label>
+          <input id="regName" type="text" required placeholder="e.g., Juan Dela Cruz"
+            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none" />
         </div>
-        <p id="changePinMsg" class="text-xs font-semibold hidden"></p>
-        <div class="flex gap-2 pt-2">
-          <button type="button" onclick="closeChangePin()" class="flex-1 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-700">Cancel</button>
-          <button type="submit" class="flex-1 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold">Save New PIN</button>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
+          <input id="regEmail" type="email" required placeholder="tech@example.com"
+            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none" />
         </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Gumawa ng Password (min. 6 characters) *</label>
+          <input id="regPassword" type="password" minlength="6" required placeholder="At least 6 characters"
+            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Company Invite Code *</label>
+          <input id="regInviteCode" type="text" required placeholder="Hingin sa Admin (VSMART2026)"
+            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm font-bold uppercase tracking-wider focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          <p class="text-[11px] text-slate-400 mt-0.5">Para lang sa mga authorized Vsmartlock technicians.</p>
+        </div>
+
+        <p id="regError" class="text-xs text-rose-600 font-semibold hidden"></p>
+
+        <button id="regBtn" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-sm shadow transition">
+          Create Technician Account
+        </button>
       </form>
     </div>
   </div>
@@ -83,10 +105,9 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span id="roleBadge" class="px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">Active</span>
-        <button onclick="openChangePin()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold border border-slate-700 transition">Change PIN</button>
+        <span id="roleBadge" class="px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">Signed Out</span>
         <button onclick="exportCSV()" class="admin-only px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition">Export CSV</button>
-        <button onclick="lockPortal()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 font-semibold border border-rose-500/30 transition">Lock</button>
+        <button onclick="handleLogout()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 font-semibold border border-rose-500/30 transition">Sign Out</button>
       </div>
     </div>
   </header>
@@ -241,159 +262,181 @@
     </div>
   </main>
 
-  <script>
-    // Default PINs (siguraduhing magkakaiba ang bawat PIN)
-    const DEFAULT_PINS = {
-      admin: "1234",
-      techs: {
-        "Tech 1": "1111",
-        "Tech 2": "2222",
-        "Tech 3": "3333"
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      updateProfile,
+      sendPasswordResetEmail,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCQsGhVlwQTp6B3Pz4xloewNucs2ar3040",
+      authDomain: "vsmartlock-dispatch.firebaseapp.com",
+      projectId: "vsmartlock-dispatch",
+      storageBucket: "vsmartlock-dispatch.firebasestorage.app",
+      messagingSenderId: "1035972585119",
+      appId: "1:1035972585119:web:1e5bb3b90d34c9987a24aa",
+      measurementId: "G-2YSJ332TRE"
+    };
+
+    const ADMIN_EMAILS = [
+      "vergel0811@gmail.com",
+      "sales.vsmarthomeautomation@gmail.com"
+    ];
+
+    const TECH_INVITE_CODE = "VSMART2026";
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+
+    let currentRole = null;
+    let jobs = JSON.parse(localStorage.getItem("vsmartlock_tech_dispatches") || "[]");
+
+    window.switchAuthTab = function (tab) {
+      const signInForm = document.getElementById("signInForm");
+      const registerForm = document.getElementById("registerForm");
+      const tabSignIn = document.getElementById("tabSignIn");
+      const tabRegister = document.getElementById("tabRegister");
+
+      if (tab === "signin") {
+        signInForm.classList.remove("hidden");
+        registerForm.classList.add("hidden");
+        tabSignIn.className = "py-2 rounded-lg bg-white text-slate-900 shadow-sm transition";
+        tabRegister.className = "py-2 rounded-lg text-slate-500 hover:text-slate-900 transition";
+      } else {
+        signInForm.classList.add("hidden");
+        registerForm.classList.remove("hidden");
+        tabRegister.className = "py-2 rounded-lg bg-white text-slate-900 shadow-sm transition";
+        tabSignIn.className = "py-2 rounded-lg text-slate-500 hover:text-slate-900 transition";
       }
     };
 
-    function getPinStore() {
-      const saved = JSON.parse(localStorage.getItem("vsmartlock_custom_pins") || "null");
-      if (!saved) return JSON.parse(JSON.stringify(DEFAULT_PINS));
-      return {
-        admin: saved.admin || DEFAULT_PINS.admin,
-        techs: { ...DEFAULT_PINS.techs, ...(saved.techs || {}) }
-      };
-    }
-
-    function savePinStore(store) {
-      localStorage.setItem("vsmartlock_custom_pins", JSON.stringify(store));
-    }
-
-    let currentRole = sessionStorage.getItem("vsmartlock_role") || null;
-    let currentUserName = sessionStorage.getItem("vsmartlock_user_name") || "";
-    let jobs = JSON.parse(localStorage.getItem("vsmartlock_tech_dispatches") || "[]");
-
-    function handlePinLogin(e) {
-      e.preventDefault();
-      const entered = document.getElementById("pinInput").value.trim();
-      const errEl = document.getElementById("pinError");
-      const store = getPinStore();
-
-      if (entered === store.admin) {
-        currentRole = "admin";
-        currentUserName = "Admin";
-      } else {
-        const matchedTech = Object.entries(store.techs).find(([, pin]) => pin === entered);
-        if (matchedTech) {
-          currentRole = "tech";
-          currentUserName = matchedTech[0];
-        } else {
-          errEl.classList.remove("hidden");
-          return;
-        }
-      }
-
-      sessionStorage.setItem("vsmartlock_role", currentRole);
-      sessionStorage.setItem("vsmartlock_user_name", currentUserName);
-      errEl.classList.add("hidden");
-      document.getElementById("pinInput").value = "";
-      applyRoleAccess();
-    }
-
-    function lockPortal() {
-      currentRole = null;
-      currentUserName = "";
-      sessionStorage.removeItem("vsmartlock_role");
-      sessionStorage.removeItem("vsmartlock_user_name");
-      applyRoleAccess();
-    }
-
-    function openChangePin() {
-      document.getElementById("changePinUserLabel").textContent = `Account: ${currentUserName}`;
-      document.getElementById("oldPinInput").value = "";
-      document.getElementById("newPinInput").value = "";
-      document.getElementById("confirmPinInput").value = "";
-      const msgEl = document.getElementById("changePinMsg");
-      msgEl.classList.add("hidden");
-      const modal = document.getElementById("changePinModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeChangePin() {
-      const modal = document.getElementById("changePinModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function handleChangePin(e) {
-      e.preventDefault();
-      const oldPin = document.getElementById("oldPinInput").value.trim();
-      const newPin = document.getElementById("newPinInput").value.trim();
-      const confirmPin = document.getElementById("confirmPinInput").value.trim();
-      const msgEl = document.getElementById("changePinMsg");
-      const store = getPinStore();
-
-      const actualOldPin = currentRole === "admin" ? store.admin : store.techs[currentUserName];
-      if (oldPin !== actualOldPin) {
-        msgEl.textContent = "Mali ang kasalukuyang PIN.";
-        msgEl.className = "text-xs font-semibold text-rose-600";
-        return;
-      }
-      if (newPin !== confirmPin) {
-        msgEl.textContent = "Hindi magkatugma ang bagong PIN.";
-        msgEl.className = "text-xs font-semibold text-rose-600";
+    onAuthStateChanged(auth, (user) => {
+      const loginScreen = document.getElementById("loginScreen");
+      if (!user) {
+        currentRole = null;
+        loginScreen.classList.remove("hidden");
+        document.getElementById("roleBadge").textContent = "Signed Out";
         return;
       }
 
-      // Siguraduhing hindi kapareho ng ibang account ang bagong PIN
-      const allOtherPins = [
-        ...(currentRole !== "admin" ? [store.admin] : []),
-        ...Object.entries(store.techs)
-          .filter(([name]) => name !== currentUserName)
-          .map(([, pin]) => pin)
-      ];
-      if (allOtherPins.includes(newPin)) {
-        msgEl.textContent = "Ginagamit na ang PIN na iyan. Pumili ng ibang PIN.";
-        msgEl.className = "text-xs font-semibold text-rose-600";
-        return;
-      }
+      const email = (user.email || "").toLowerCase();
+      const isAdmin = ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email);
+      currentRole = isAdmin ? "admin" : "tech";
+      loginScreen.classList.add("hidden");
 
-      if (currentRole === "admin") {
-        store.admin = newPin;
-      } else {
-        store.techs[currentUserName] = newPin;
-      }
-      savePinStore(store);
-
-      msgEl.textContent = "Na-save na ang bago mong PIN!";
-      msgEl.className = "text-xs font-semibold text-emerald-600";
-      setTimeout(closeChangePin, 900);
-    }
-
-    function applyRoleAccess() {
-      const lockScreen = document.getElementById("pinScreen");
-      if (!currentRole) {
-        lockScreen.classList.remove("hidden");
-        return;
-      }
-      lockScreen.classList.add("hidden");
-
-      const isAdmin = currentRole === "admin";
+      const displayName = user.displayName || user.email;
       const badge = document.getElementById("roleBadge");
       if (badge) {
         badge.textContent = isAdmin
-          ? "Admin (20% Split Active)"
-          : `Technician: ${currentUserName}`;
+          ? `Admin • ${displayName}`
+          : `Technician • ${displayName}`;
+      }
+
+      const techInput = document.getElementById("techName");
+      if (!isAdmin && user.displayName && techInput && !techInput.value) {
+        techInput.value = user.displayName;
       }
 
       document.querySelectorAll(".admin-only").forEach(el => {
         el.classList.toggle("hidden", !isAdmin);
       });
       renderJobs();
-    }
+    });
+
+    window.handleEmailLogin = async function (e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const errEl = document.getElementById("loginError");
+      const btn = document.getElementById("loginBtn");
+
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        document.getElementById("loginPassword").value = "";
+      } catch (err) {
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In";
+      }
+    };
+
+    window.handleTechRegister = async function (e) {
+      e.preventDefault();
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
+      const code = document.getElementById("regInviteCode").value.trim().toUpperCase();
+      const errEl = document.getElementById("regError");
+      const btn = document.getElementById("regBtn");
+
+      errEl.classList.add("hidden");
+
+      if (code !== TECH_INVITE_CODE.toUpperCase()) {
+        errEl.textContent = "Maling Company Invite Code. Hingin ang tamang code sa Admin.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Creating account...";
+
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(cred.user, { displayName: name });
+        document.getElementById("registerForm").reset();
+      } catch (err) {
+        if (err.code === "auth/email-already-in-use") {
+          errEl.textContent = "Naka-register na ang email na ito. Mag-Sign In na lang.";
+        } else if (err.code === "auth/weak-password") {
+          errEl.textContent = "Dapat hindi bababa sa 6 characters ang password.";
+        } else {
+          errEl.textContent = "Hindi nakagawa ng account: " + err.message;
+        }
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Create Technician Account";
+      }
+    };
+
+    window.handleResetPassword = async function () {
+      const email = document.getElementById("loginEmail").value.trim();
+      const infoEl = document.getElementById("resetInfo");
+      if (!email) {
+        infoEl.textContent = "Ilagay muna ang email address sa itaas bago i-click ang reset.";
+        infoEl.className = "text-xs text-rose-600 font-semibold mt-1";
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        infoEl.textContent = "Naipadala na ang password reset link sa email.";
+        infoEl.className = "text-xs text-emerald-700 font-semibold mt-1";
+      } catch (err) {
+        infoEl.textContent = "Hindi maipadala ang reset link. I-check ang email.";
+        infoEl.className = "text-xs text-rose-600 font-semibold mt-1";
+      }
+    };
+
+    window.handleLogout = async function () {
+      await signOut(auth);
+    };
 
     function peso(n) {
       return "₱" + Math.round(n).toLocaleString("en-PH");
     }
 
-    function recalc() {
+    window.recalc = function () {
       const rate = parseFloat(document.getElementById("serviceTier").value) || 0;
       const qty = parseInt(document.getElementById("unitQty").value, 10) || 1;
       const transport = parseFloat(document.getElementById("distanceFee").value) || 0;
@@ -407,9 +450,9 @@
       document.getElementById("calcTransport").textContent = peso(transport);
       document.getElementById("calcAdmin").textContent = "- " + peso(adminFee);
       document.getElementById("calcTechNet").textContent = peso(techNet);
-    }
+    };
 
-    function saveDispatch(e) {
+    window.saveDispatch = function (e) {
       e.preventDefault();
       const techName = document.getElementById("techName").value.trim();
       const jobDate = document.getElementById("jobDate").value;
@@ -452,22 +495,22 @@
       recalc();
       renderJobs();
       sendWhatsAppSlip(job.id);
-    }
+    };
 
-    function updateStatus(id, newStatus) {
+    window.updateStatus = function (id, newStatus) {
       jobs = jobs.map(j => j.id === id ? { ...j, status: newStatus } : j);
       localStorage.setItem("vsmartlock_tech_dispatches", JSON.stringify(jobs));
       renderJobs();
-    }
+    };
 
-    function deleteJob(id) {
+    window.deleteJob = function (id) {
       if (currentRole !== "admin") return;
       jobs = jobs.filter(j => j.id !== id);
       localStorage.setItem("vsmartlock_tech_dispatches", JSON.stringify(jobs));
       renderJobs();
-    }
+    };
 
-    function sendWhatsAppSlip(id) {
+    window.sendWhatsAppSlip = function (id) {
       const j = jobs.find(item => item.id === id);
       if (!j) return;
       const msg =
@@ -482,9 +525,9 @@
         `Admin Fee (20%): ${peso(j.adminFee)}\n` +
         `Tech Net Payout: ${peso(j.techNet)}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
-    }
+    };
 
-    function renderJobs() {
+    window.renderJobs = function () {
       const filter = document.getElementById("statusFilter").value;
       const filtered = filter === "All" ? jobs : jobs.filter(j => j.status === filter);
       const isAdmin = currentRole === "admin";
@@ -536,9 +579,9 @@
           </div>
         </div>
       `).join("");
-    }
+    };
 
-    function exportCSV() {
+    window.exportCSV = function () {
       if (currentRole !== "admin" || jobs.length === 0) return;
       const headers = ["ID", "Date", "Technician", "Customer", "Phone", "Address", "Service", "Qty", "Gross", "Admin20%", "TechNet", "Status"];
       const rows = jobs.map(j => [j.id, j.jobDate, j.techName, j.custName, j.custPhone, `"${j.siteAddress}"`, `"${j.serviceLabel}"`, j.qty, j.grossTotal, j.adminFee, j.techNet, j.status]);
@@ -549,10 +592,9 @@
       a.href = url;
       a.download = "vsmartlock-dispatch-report.csv";
       a.click();
-    }
+    };
 
     recalc();
-    applyRoleAccess();
   </script>
 </body>
 </html>
