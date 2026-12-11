@@ -12,34 +12,62 @@
 </head>
 <body class="antialiased">
 
-  <!-- PIN Lock Screen -->
+  <!-- PIN Lock Screen (Manual PIN Only) -->
   <div id="pinScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="max-w-sm w-full bg-white rounded-2xl shadow-2xl p-6 space-y-5">
       <div class="text-center">
         <div class="w-12 h-12 mx-auto rounded-xl bg-amber-500 text-slate-950 font-extrabold text-2xl flex items-center justify-center shadow">V</div>
         <h2 class="text-lg font-extrabold text-slate-900 mt-3">Vsmartlock Dispatch Lock</h2>
-        <p class="text-xs text-slate-500 mt-1">Piliin ang role at ilagay ang PIN code.</p>
+        <p class="text-xs text-slate-500 mt-1">Ilagay ang iyong PIN code para makapasok.</p>
       </div>
 
       <form onsubmit="handlePinLogin(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Access Role</label>
-          <select id="pinRole" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white font-semibold">
-            <option value="admin">Admin </option>
-            <option value="tech">Technician </option>
-          </select>
-        </div>
-
-        <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">PIN Code</label>
           <input id="pinInput" type="password" inputmode="numeric" maxlength="8" required placeholder="Enter PIN"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-center tracking-widest text-base font-extrabold focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-          <p id="pinError" class="text-xs text-rose-600 font-semibold mt-1 hidden">Maling PIN para sa napiling role.</p>
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-center tracking-widest text-lg font-extrabold focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          <p id="pinError" class="text-xs text-rose-600 font-semibold mt-1 hidden">Maling PIN code. Subukan muli.</p>
         </div>
 
         <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm shadow transition">
           Unlock Portal
         </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change PIN Modal -->
+  <div id="changePinModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="max-w-sm w-full bg-white rounded-2xl shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Palitan ang Iyong PIN</h3>
+          <p id="changePinUserLabel" class="text-xs text-slate-500">Account</p>
+        </div>
+        <button type="button" onclick="closeChangePin()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+      </div>
+
+      <form onsubmit="handleChangePin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Kasalukuyang PIN</label>
+          <input id="oldPinInput" type="password" inputmode="numeric" maxlength="8" required placeholder="Current PIN"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-center tracking-widest font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Bagong PIN (4–8 digits)</label>
+          <input id="newPinInput" type="password" inputmode="numeric" minlength="4" maxlength="8" required placeholder="New PIN"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-center tracking-widest font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Ulitin ang Bagong PIN</label>
+          <input id="confirmPinInput" type="password" inputmode="numeric" minlength="4" maxlength="8" required placeholder="Confirm New PIN"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-center tracking-widest font-bold" />
+        </div>
+        <p id="changePinMsg" class="text-xs font-semibold hidden"></p>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeChangePin()" class="flex-1 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-700">Cancel</button>
+          <button type="submit" class="flex-1 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold">Save New PIN</button>
+        </div>
       </form>
     </div>
   </div>
@@ -55,7 +83,8 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span id="roleBadge" class="px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">20% Admin Split Active</span>
+        <span id="roleBadge" class="px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">Active</span>
+        <button onclick="openChangePin()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold border border-slate-700 transition">Change PIN</button>
         <button onclick="exportCSV()" class="admin-only px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition">Export CSV</button>
         <button onclick="lockPortal()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 font-semibold border border-rose-500/30 transition">Lock</button>
       </div>
@@ -213,35 +242,129 @@
   </main>
 
   <script>
-    const AUTH_PINS = {
-      admin: "0811", // Palitan ng sarili mong Admin PIN
-      tech: "0423"   // Palitan ng sarili mong Technician PIN
+    // Default PINs (siguraduhing magkakaiba ang bawat PIN)
+    const DEFAULT_PINS = {
+      admin: "1234",
+      techs: {
+        "Tech 1": "1111",
+        "Tech 2": "2222",
+        "Tech 3": "3333"
+      }
     };
 
+    function getPinStore() {
+      const saved = JSON.parse(localStorage.getItem("vsmartlock_custom_pins") || "null");
+      if (!saved) return JSON.parse(JSON.stringify(DEFAULT_PINS));
+      return {
+        admin: saved.admin || DEFAULT_PINS.admin,
+        techs: { ...DEFAULT_PINS.techs, ...(saved.techs || {}) }
+      };
+    }
+
+    function savePinStore(store) {
+      localStorage.setItem("vsmartlock_custom_pins", JSON.stringify(store));
+    }
+
     let currentRole = sessionStorage.getItem("vsmartlock_role") || null;
+    let currentUserName = sessionStorage.getItem("vsmartlock_user_name") || "";
     let jobs = JSON.parse(localStorage.getItem("vsmartlock_tech_dispatches") || "[]");
 
     function handlePinLogin(e) {
       e.preventDefault();
-      const role = document.getElementById("pinRole").value;
       const entered = document.getElementById("pinInput").value.trim();
       const errEl = document.getElementById("pinError");
+      const store = getPinStore();
 
-      if (AUTH_PINS[role] === entered) {
-        currentRole = role;
-        sessionStorage.setItem("vsmartlock_role", role);
-        errEl.classList.add("hidden");
-        document.getElementById("pinInput").value = "";
-        applyRoleAccess();
+      if (entered === store.admin) {
+        currentRole = "admin";
+        currentUserName = "Admin";
       } else {
-        errEl.classList.remove("hidden");
+        const matchedTech = Object.entries(store.techs).find(([, pin]) => pin === entered);
+        if (matchedTech) {
+          currentRole = "tech";
+          currentUserName = matchedTech[0];
+        } else {
+          errEl.classList.remove("hidden");
+          return;
+        }
       }
+
+      sessionStorage.setItem("vsmartlock_role", currentRole);
+      sessionStorage.setItem("vsmartlock_user_name", currentUserName);
+      errEl.classList.add("hidden");
+      document.getElementById("pinInput").value = "";
+      applyRoleAccess();
     }
 
     function lockPortal() {
       currentRole = null;
+      currentUserName = "";
       sessionStorage.removeItem("vsmartlock_role");
+      sessionStorage.removeItem("vsmartlock_user_name");
       applyRoleAccess();
+    }
+
+    function openChangePin() {
+      document.getElementById("changePinUserLabel").textContent = `Account: ${currentUserName}`;
+      document.getElementById("oldPinInput").value = "";
+      document.getElementById("newPinInput").value = "";
+      document.getElementById("confirmPinInput").value = "";
+      const msgEl = document.getElementById("changePinMsg");
+      msgEl.classList.add("hidden");
+      const modal = document.getElementById("changePinModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeChangePin() {
+      const modal = document.getElementById("changePinModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function handleChangePin(e) {
+      e.preventDefault();
+      const oldPin = document.getElementById("oldPinInput").value.trim();
+      const newPin = document.getElementById("newPinInput").value.trim();
+      const confirmPin = document.getElementById("confirmPinInput").value.trim();
+      const msgEl = document.getElementById("changePinMsg");
+      const store = getPinStore();
+
+      const actualOldPin = currentRole === "admin" ? store.admin : store.techs[currentUserName];
+      if (oldPin !== actualOldPin) {
+        msgEl.textContent = "Mali ang kasalukuyang PIN.";
+        msgEl.className = "text-xs font-semibold text-rose-600";
+        return;
+      }
+      if (newPin !== confirmPin) {
+        msgEl.textContent = "Hindi magkatugma ang bagong PIN.";
+        msgEl.className = "text-xs font-semibold text-rose-600";
+        return;
+      }
+
+      // Siguraduhing hindi kapareho ng ibang account ang bagong PIN
+      const allOtherPins = [
+        ...(currentRole !== "admin" ? [store.admin] : []),
+        ...Object.entries(store.techs)
+          .filter(([name]) => name !== currentUserName)
+          .map(([, pin]) => pin)
+      ];
+      if (allOtherPins.includes(newPin)) {
+        msgEl.textContent = "Ginagamit na ang PIN na iyan. Pumili ng ibang PIN.";
+        msgEl.className = "text-xs font-semibold text-rose-600";
+        return;
+      }
+
+      if (currentRole === "admin") {
+        store.admin = newPin;
+      } else {
+        store.techs[currentUserName] = newPin;
+      }
+      savePinStore(store);
+
+      msgEl.textContent = "Na-save na ang bago mong PIN!";
+      msgEl.className = "text-xs font-semibold text-emerald-600";
+      setTimeout(closeChangePin, 900);
     }
 
     function applyRoleAccess() {
@@ -255,7 +378,9 @@
       const isAdmin = currentRole === "admin";
       const badge = document.getElementById("roleBadge");
       if (badge) {
-        badge.textContent = isAdmin ? "Admin Mode (20% Split Active)" : "Technician Mode";
+        badge.textContent = isAdmin
+          ? "Admin (20% Split Active)"
+          : `Technician: ${currentUserName}`;
       }
 
       document.querySelectorAll(".admin-only").forEach(el => {
