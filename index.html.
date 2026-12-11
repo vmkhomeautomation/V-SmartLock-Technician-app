@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vsmartlock | Installer Technician & Admin Dispatch Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-40 bg-slate-950 text-white border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xl flex items-center justify-center shadow">V</div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight">Vsmartlock Technician &amp; Admin Dispatch</h1>
+          <p class="text-xs text-slate-400">Vsmartlock Home Automation Technology &bull; Field Operations &amp; Payout Calculator</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">20% Admin Split Active</span>
+        <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition">Export CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <span class="text-xs font-bold uppercase text-slate-500">Total Dispatches</span>
+        <p id="kpiTotalJobs" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <span class="text-xs font-bold uppercase text-slate-500">Gross Job Revenue</span>
+        <p id="kpiGross" class="text-2xl font-extrabold text-slate-900 mt-1">₱0</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <span class="text-xs font-bold uppercase text-amber-600">Admin Share (20%)</span>
+        <p id="kpiAdmin" class="text-2xl font-extrabold text-amber-600 mt-1">₱0</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <span class="text-xs font-bold uppercase text-emerald-600">Net Tech Payout</span>
+        <p id="kpiTech" class="text-2xl font-extrabold text-emerald-600 mt-1">₱0</p>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left: Job Dispatch & Rate Calculator -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-base font-extrabold text-slate-900">New Technician Dispatch / Job Order</h2>
+          <p class="text-xs text-slate-500">Auto-calculates installation rate, transport fee, add-ons, and 20% admin fee.</p>
+        </div>
+
+        <form id="dispatchForm" onsubmit="saveDispatch(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Technician *</label>
+              <input type="text" id="techName" required placeholder="Tech Name" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Schedule Date *</label>
+              <input type="date" id="jobDate" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Name *</label>
+              <input type="text" id="custName" required placeholder="Client / Condo Unit" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Mobile *</label>
+              <input type="tel" id="custPhone" required placeholder="09XX-XXX-XXXX" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Site Location / City *</label>
+            <input type="text" id="siteAddress" required placeholder="e.g., SMDC Light Residences, Mandaluyong" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Lock Category / Service *</label>
+              <select id="serviceTier" onchange="recalc()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <option value="1500">Standard Lever / Condo Lock (₱1,500)</option>
+                <option value="2000">Push-Pull / Face ID Flagship (₱2,000)</option>
+                <option value="2500">Glass / Magnetic / Outgate Lock (₱2,500)</option>
+                <option value="1200">Service Call / Re-alignment (₱1,200)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Units Installed *</label>
+              <input type="number" id="unitQty" min="1" value="1" oninput="recalc()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Distance Zone (Transport Fee)</label>
+              <select id="distanceFee" onchange="recalc()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <option value="0">CAMANAVA / Malabon Base (₱0)</option>
+                <option value="300">Metro Manila Core (₱300)</option>
+                <option value="500">South / North NCR Edge (₱500)</option>
+                <option value="1000">Cavite / Laguna / Bulacan / Rizal (₱1,000)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Door Rectification / Add-ons</label>
+              <select id="addonFee" onchange="recalc()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <option value="0">None (₱0)</option>
+                <option value="500">Minor Mortise Chisel / Strike Adjust (₱500)</option>
+                <option value="1000">Heavy Door Rectification / Patching (₱1,000)</option>
+                <option value="1500">Full Steel Door / Gate Bracket Fab (₱1,500)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Model &amp; Scope Notes</label>
+            <input type="text" id="jobNotes" placeholder="e.g., LOOCK S-12, bring 60mm mortise + wood filler" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          </div>
+
+          <!-- Live Breakdown Box -->
+          <div class="bg-slate-900 text-white rounded-xl p-4 space-y-2 text-xs">
+            <div class="flex justify-between text-slate-300">
+              <span>Labor + Add-ons Subtotal:</span>
+              <span id="calcLabor" class="font-bold text-white">₱1,500</span>
+            </div>
+            <div class="flex justify-between text-slate-300">
+              <span>Distance Transport Fee (100% Tech):</span>
+              <span id="calcTransport" class="font-bold text-white">₱0</span>
+            </div>
+            <div class="flex justify-between text-amber-400 border-t border-slate-700 pt-2">
+              <span>Admin Fee (20% of Labor + Add-ons):</span>
+              <span id="calcAdmin" class="font-extrabold">- ₱300</span>
+            </div>
+            <div class="flex justify-between text-emerald-400 text-sm font-extrabold border-t border-slate-700 pt-2">
+              <span>Technician Net Payout:</span>
+              <span id="calcTechNet">₱1,200</span>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm shadow transition">
+            Create Dispatch &amp; Send to Technician
+          </button>
+        </form>
+      </section>
+
+      <!-- Right: Active Dispatch Queue -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-4">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Technician Dispatch Queue</h2>
+            <p class="text-xs text-slate-500">Update job status or send dispatch slip directly via WhatsApp / Viber.</p>
+          </div>
+          <select id="statusFilter" onchange="renderJobs()" class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white font-semibold text-slate-700">
+            <option value="All">All Statuses</option>
+            <option value="Assigned">Assigned</option>
+            <option value="En Route">En Route</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+
+        <div id="jobList" class="space-y-3 flex-1">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    let jobs = JSON.parse(localStorage.getItem("vsmartlock_tech_dispatches") || "[]");
+
+    function peso(n) {
+      return "₱" + Math.round(n).toLocaleString("en-PH");
+    }
+
+    function recalc() {
+      const rate = parseFloat(document.getElementById("serviceTier").value) || 0;
+      const qty = parseInt(document.getElementById("unitQty").value, 10) || 1;
+      const transport = parseFloat(document.getElementById("distanceFee").value) || 0;
+      const addon = parseFloat(document.getElementById("addonFee").value) || 0;
+
+      const laborTotal = (rate * qty) + addon;
+      const adminFee = laborTotal * 0.20;
+      const techNet = (laborTotal - adminFee) + transport;
+
+      document.getElementById("calcLabor").textContent = peso(laborTotal);
+      document.getElementById("calcTransport").textContent = peso(transport);
+      document.getElementById("calcAdmin").textContent = "- " + peso(adminFee);
+      document.getElementById("calcTechNet").textContent = peso(techNet);
+    }
+
+    function saveDispatch(e) {
+      e.preventDefault();
+      const techName = document.getElementById("techName").value.trim();
+      const jobDate = document.getElementById("jobDate").value;
+      const custName = document.getElementById("custName").value.trim();
+      const custPhone = document.getElementById("custPhone").value.trim();
+      const siteAddress = document.getElementById("siteAddress").value.trim();
+      const serviceSelect = document.getElementById("serviceTier");
+      const serviceLabel = serviceSelect.options[serviceSelect.selectedIndex].text;
+      const rate = parseFloat(serviceSelect.value) || 0;
+      const qty = parseInt(document.getElementById("unitQty").value, 10) || 1;
+      const transport = parseFloat(document.getElementById("distanceFee").value) || 0;
+      const addon = parseFloat(document.getElementById("addonFee").value) || 0;
+      const jobNotes = document.getElementById("jobNotes").value.trim();
+
+      const laborTotal = (rate * qty) + addon;
+      const grossTotal = laborTotal + transport;
+      const adminFee = laborTotal * 0.20;
+      const techNet = (laborTotal - adminFee) + transport;
+
+      const job = {
+        id: "DSP-" + Date.now().toString().slice(-5),
+        techName,
+        jobDate,
+        custName,
+        custPhone,
+        siteAddress,
+        serviceLabel,
+        qty,
+        grossTotal,
+        adminFee,
+        techNet,
+        transport,
+        jobNotes,
+        status: "Assigned"
+      };
+
+      jobs.unshift(job);
+      localStorage.setItem("vsmartlock_tech_dispatches", JSON.stringify(jobs));
+      document.getElementById("dispatchForm").reset();
+      recalc();
+      renderJobs();
+      sendWhatsAppSlip(job.id);
+    }
+
+    function updateStatus(id, newStatus) {
+      jobs = jobs.map(j => j.id === id ? { ...j, status: newStatus } : j);
+      localStorage.setItem("vsmartlock_tech_dispatches", JSON.stringify(jobs));
+      renderJobs();
+    }
+
+    function deleteJob(id) {
+      jobs = jobs.filter(j => j.id !== id);
+      localStorage.setItem("vsmartlock_tech_dispatches", JSON.stringify(jobs));
+      renderJobs();
+    }
+
+    function sendWhatsAppSlip(id) {
+      const j = jobs.find(item => item.id === id);
+      if (!j) return;
+      const msg =
+        `VSMARTLOCK TECH DISPATCH (${j.id})\n` +
+        `Tech: ${j.techName}\n` +
+        `Date: ${j.jobDate}\n` +
+        `Client: ${j.custName} (${j.custPhone})\n` +
+        `Location: ${j.siteAddress}\n` +
+        `Scope: ${j.qty}x ${j.serviceLabel}\n` +
+        `Notes: ${j.jobNotes || "Standard install"}\n` +
+        `Client Collect: ${peso(j.grossTotal)}\n` +
+        `Admin Fee (20%): ${peso(j.adminFee)}\n` +
+        `Tech Net Payout: ${peso(j.techNet)}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function renderJobs() {
+      const filter = document.getElementById("statusFilter").value;
+      const filtered = filter === "All" ? jobs : jobs.filter(j => j.status === filter);
+
+      const grossSum = jobs.reduce((s, j) => s + j.grossTotal, 0);
+      const adminSum = jobs.reduce((s, j) => s + j.adminFee, 0);
+      const techSum = jobs.reduce((s, j) => s + j.techNet, 0);
+
+      document.getElementById("kpiTotalJobs").textContent = jobs.length;
+      document.getElementById("kpiGross").textContent = peso(grossSum);
+      document.getElementById("kpiAdmin").textContent = peso(adminSum);
+      document.getElementById("kpiTech").textContent = peso(techSum);
+
+      const list = document.getElementById("jobList");
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">No dispatches yet. Create a job order on the left to assign a technician.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(j => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-extrabold text-amber-600">${j.id}</span>
+              <span class="text-xs text-slate-400 mx-1">&bull;</span>
+              <span class="text-xs font-bold text-slate-700">Tech: ${j.techName}</span>
+              <span class="text-xs text-slate-400 mx-1">&bull;</span>
+              <span class="text-xs text-slate-600">${j.jobDate}</span>
+            </div>
+            <select onchange="updateStatus('${j.id}', this.value)" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-300 bg-white">
+              <option value="Assigned" ${j.status === 'Assigned' ? 'selected' : ''}>Assigned</option>
+              <option value="En Route" ${j.status === 'En Route' ? 'selected' : ''}>En Route</option>
+              <option value="Completed" ${j.status === 'Completed' ? 'selected' : ''}>Completed</option>
+            </select>
+          </div>
+          <div class="text-sm font-extrabold text-slate-900">${j.custName} <span class="font-normal text-xs text-slate-500">(${j.custPhone})</span></div>
+          <div class="text-xs text-slate-600">${j.siteAddress}</div>
+          <div class="text-xs text-slate-700 font-medium">${j.qty}x ${j.serviceLabel} ${j.jobNotes ? '— ' + j.jobNotes : ''}</div>
+          <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="space-x-3">
+              <span>Gross: <strong>${peso(j.grossTotal)}</strong></span>
+              <span class="text-amber-700">Admin 20%: <strong>${peso(j.adminFee)}</strong></span>
+              <span class="text-emerald-700">Tech Net: <strong>${peso(j.techNet)}</strong></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="sendWhatsAppSlip('${j.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Send Slip</button>
+              <button onclick="deleteJob('${j.id}')" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function exportCSV() {
+      if (jobs.length === 0) return;
+      const headers = ["ID", "Date", "Technician", "Customer", "Phone", "Address", "Service", "Qty", "Gross", "Admin20%", "TechNet", "Status"];
+      const rows = jobs.map(j => [j.id, j.jobDate, j.techName, j.custName, j.custPhone, `"${j.siteAddress}"`, `"${j.serviceLabel}"`, j.qty, j.grossTotal, j.adminFee, j.techNet, j.status]);
+      const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "vsmartlock-dispatch-report.csv";
+      a.click();
+    }
+
+    recalc();
+    renderJobs();
+  </script>
+</body>
+</html>
