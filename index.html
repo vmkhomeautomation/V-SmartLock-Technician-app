@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VSMARTLOCK INSTALLER</title>
+  <title>VSMARTLOCK INSTALLER PORTAL</title>
+  <meta property="og:title" content="VSMARTLOCK INSTALLER PORTAL" />
+  <meta property="og:type" content="website" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -17,7 +19,7 @@
     <div class="max-w-sm w-full bg-white rounded-2xl shadow-2xl p-6 space-y-5 my-auto">
       <div class="text-center">
         <div class="w-12 h-12 mx-auto rounded-xl bg-amber-500 text-slate-950 font-extrabold text-2xl flex items-center justify-center shadow">V</div>
-        <h2 class="text-lg font-extrabold text-slate-900 mt-3 tracking-wide">VSMARTLOCK INSTALLER</h2>
+        <h2 class="text-lg font-extrabold text-slate-900 mt-3 tracking-wide">VSMARTLOCK INSTALLER PORTAL</h2>
         <p class="text-xs text-slate-500 mt-1">Mag-sign in o mag-register bilang technician.</p>
       </div>
 
@@ -58,7 +60,7 @@
         </div>
       </form>
 
-      <!-- Technician Self-Registration Form -->
+      <!-- Technician Self-Registration Form (Includes Valid Government ID Upload) -->
       <form id="registerForm" onsubmit="handleTechRegister(event)" class="space-y-3 hidden">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Full Name ng Technician *</label>
@@ -76,6 +78,17 @@
           <label class="block text-xs font-bold text-slate-700 mb-1">Gumawa ng Password (min. 6 characters) *</label>
           <input id="regPassword" type="password" minlength="6" required placeholder="At least 6 characters"
             class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Valid Government ID (Photo / Screenshot) *</label>
+          <input id="regGovIdFile" type="file" accept="image/*" required onchange="handleRegisterIdFileChange(event)"
+            class="w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-extrabold file:bg-slate-900 file:text-amber-400 hover:file:bg-slate-800 border border-slate-300 rounded-lg p-1.5 bg-slate-50" />
+          <p class="text-[10px] text-slate-500 mt-0.5">Kailangang i-verify ng Admin ang ID bago makapag-accept ng booking.</p>
+          <div id="regIdPreviewBox" class="hidden mt-2 flex items-center gap-2.5 p-2 rounded-lg border border-slate-200 bg-slate-50">
+            <img id="regIdPreviewImg" src="" alt="ID Preview" class="w-14 h-10 object-cover rounded border border-slate-300 shrink-0" />
+            <span id="regIdFileName" class="text-[11px] font-semibold text-slate-700 truncate"></span>
+          </div>
         </div>
 
         <div>
@@ -100,7 +113,7 @@
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xl flex items-center justify-center shadow">V</div>
         <div>
-          <h1 class="text-lg font-extrabold tracking-tight">VSMARTLOCK INSTALLER</h1>
+          <h1 class="text-lg font-extrabold tracking-tight">VSMARTLOCK INSTALLER PORTAL</h1>
           <p class="text-xs text-slate-400">Vsmartlock Home Automation Technology &bull; Field Operations &amp; Payout Calculator</p>
         </div>
       </div>
@@ -113,6 +126,37 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Technician ID Verification Status Banner (Shown for non-admin technicians) -->
+    <section id="techIdStatusBanner" class="hidden rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white shadow-sm">
+      <div class="space-y-1 text-xs">
+        <div class="flex items-center gap-2">
+          <span id="techIdBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">ID Pending Admin Verification</span>
+          <strong class="text-slate-900">Valid Government ID Requirement</strong>
+        </div>
+        <p id="techIdDesc" class="text-slate-600">Dapat may na-upload kang Valid Government ID at na-verify ng Admin bago makapag-accept ng booking mula sa booking app.</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-extrabold cursor-pointer transition">
+          Upload / Update ID
+          <input id="techPortalIdInput" type="file" accept="image/*" onchange="handlePortalTechIdUpload(event)" class="hidden" />
+        </label>
+      </div>
+    </section>
+
+    <!-- Admin: Technician Government ID Approvals -->
+    <section id="adminTechIdSection" class="admin-only hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Technician Valid Government ID Verification</h2>
+          <p class="text-xs text-slate-500">I-verify muna ang Valid Government ID ng technician bago sila makapag-accept ng bookings mula sa booking app.</p>
+        </div>
+        <span id="pendingTechIdCount" class="px-3 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-extrabold self-start sm:self-auto">0 Pending ID</span>
+      </div>
+      <div id="techIdList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <p class="text-xs text-slate-400">Walang nakarehistrong technician IDs sa ngayon.</p>
+      </div>
+    </section>
 
     <!-- Summary KPI Cards -->
     <section class="admin-only grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -142,7 +186,7 @@
             <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold uppercase">Booking App Sync</span>
             <h2 class="text-base font-extrabold text-slate-900">Incoming Customer Bookings (SmartLock &amp; Installation Only)</h2>
           </div>
-          <p class="text-xs text-slate-500 mt-1">Kapag may bagong booking mula sa V-SmartLock Booking app, i-tap ang <strong>Accept Booking</strong> para i-claim ang job, o i-tap ang <strong>Chat</strong> para makausap ang customer.</p>
+          <p class="text-xs text-slate-500 mt-1">Kailangang verified ng Admin ang Valid Government ID ng technician bago mag-<strong>Accept Booking</strong>. Puwede ring i-tap ang <strong>Chat</strong> para makausap ang customer.</p>
         </div>
         <span id="openBookingCount" class="px-3 py-1 rounded-lg bg-slate-900 text-amber-400 text-xs font-extrabold self-start sm:self-auto">0 Open</span>
       </div>
@@ -213,6 +257,22 @@
     </div>
   </div>
 
+  <!-- Valid Government ID Zoom Modal -->
+  <div id="govIdModal" onclick="closeGovIdModal()" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
+      <div class="px-5 py-3.5 bg-slate-950 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="govIdModalTitle" class="text-sm font-extrabold text-amber-400">Technician Valid Government ID</h3>
+          <p id="govIdModalMeta" class="text-[11px] text-slate-300"></p>
+        </div>
+        <button type="button" onclick="closeGovIdModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">Close</button>
+      </div>
+      <div class="p-4 bg-slate-100 flex items-center justify-center overflow-y-auto">
+        <img id="govIdModalImg" src="" alt="Valid Government ID" class="max-h-[65vh] w-auto object-contain rounded-lg border border-slate-300 bg-white" />
+      </div>
+    </div>
+  </div>
+
   <!-- Technician Booking Chat Modal -->
   <div id="techChatModal" onclick="closeTechChatModal()" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh]">
@@ -254,6 +314,7 @@
       getFirestore,
       collection,
       doc,
+      getDoc,
       setDoc,
       updateDoc,
       deleteDoc,
@@ -288,14 +349,20 @@
 
     let currentUser = null;
     let currentRole = null;
+    let currentTechProfile = null;
+    let techProfilesCache = [];
     let allBookings = [];
     let openBookings = [];
     let jobs = [];
     let unsubBookings = null;
     let unsubDispatches = null;
     let unsubTechChat = null;
+    let unsubTechProfile = null;
+    let unsubAllTechs = null;
     let activeChatBookingId = null;
     let selectedReceiptBooking = null;
+    let pendingRegGovIdDataUrl = "";
+    let pendingRegGovIdName = "";
 
     function escapeHtml(str) {
       return String(str || "")
@@ -313,6 +380,195 @@
       if (!bookingId) return null;
       return allBookings.find(b => (b.bookingId || b.docId) === bookingId) || null;
     }
+
+    function canCurrentUserAcceptBooking() {
+      if (!currentUser) return false;
+      if (currentRole === "admin") return true;
+      return Boolean(currentTechProfile && currentTechProfile.idVerified === true && currentTechProfile.govIdUrl);
+    }
+
+    // --- Compress ID / Image File to Data URL ---
+    function compressImageFile(file, maxDim = 1024, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Hindi mabasa ang napiling image file."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image file."));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.handleRegisterIdFileChange = async function (e) {
+      const file = e.target.files && e.target.files[0];
+      const errEl = document.getElementById("regError");
+      errEl.classList.add("hidden");
+      if (!file) return;
+
+      try {
+        const dataUrl = await compressImageFile(file);
+        pendingRegGovIdDataUrl = dataUrl;
+        pendingRegGovIdName = file.name;
+        document.getElementById("regIdPreviewImg").src = dataUrl;
+        document.getElementById("regIdFileName").textContent = file.name;
+        document.getElementById("regIdPreviewBox").classList.remove("hidden");
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      }
+    };
+
+    window.handlePortalTechIdUpload = async function (e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !currentUser) return;
+
+      try {
+        const dataUrl = await compressImageFile(file);
+        await setDoc(doc(db, "technicians", currentUser.uid), {
+          uid: currentUser.uid,
+          fullName: currentUser.displayName || currentUser.email,
+          email: currentUser.email || "",
+          govIdUrl: dataUrl,
+          govIdFileName: file.name,
+          idVerified: false,
+          idSubmittedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        alert("Hindi na-upload ang Valid Government ID: " + err.message);
+      } finally {
+        e.target.value = "";
+      }
+    };
+
+    function updateTechIdBanner() {
+      const banner = document.getElementById("techIdStatusBanner");
+      if (!currentUser || currentRole === "admin") {
+        banner.classList.add("hidden");
+        return;
+      }
+
+      banner.classList.remove("hidden");
+      const badge = document.getElementById("techIdBadge");
+      const desc = document.getElementById("techIdDesc");
+      const verified = Boolean(currentTechProfile && currentTechProfile.idVerified === true);
+      const hasId = Boolean(currentTechProfile && currentTechProfile.govIdUrl);
+
+      if (verified) {
+        banner.className = "rounded-2xl border border-emerald-300 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-emerald-50/70 shadow-sm";
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800";
+        badge.textContent = "ID Verified by Admin";
+        desc.textContent = "Verified na ang Valid Government ID mo. Puwede ka nang mag-accept ng bookings mula sa booking app.";
+      } else if (hasId) {
+        banner.className = "rounded-2xl border border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-amber-50/70 shadow-sm";
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800";
+        badge.textContent = "ID Pending Admin Verification";
+        desc.textContent = "Na-upload na ang Valid Government ID mo. Maghihintay ng approval mula sa Admin bago makapag-accept ng booking.";
+      } else {
+        banner.className = "rounded-2xl border border-rose-300 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-rose-50/70 shadow-sm";
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800";
+        badge.textContent = "No Valid Government ID Uploaded";
+        desc.textContent = "Mag-upload muna ng Valid Government ID at hintayin ang Admin verification bago makapag-accept ng booking.";
+      }
+    }
+
+    function renderTechIdApprovals() {
+      if (currentRole !== "admin") return;
+      const section = document.getElementById("adminTechIdSection");
+      const listEl = document.getElementById("techIdList");
+      const countEl = document.getElementById("pendingTechIdCount");
+      section.classList.remove("hidden");
+
+      const pendingCount = techProfilesCache.filter(t => t.govIdUrl && t.idVerified !== true).length;
+      countEl.textContent = `${pendingCount} Pending ID`;
+
+      if (techProfilesCache.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400">Walang nakarehistrong technician IDs sa ngayon.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = techProfilesCache.map(t => {
+        const isVerified = t.idVerified === true;
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-3">
+            <div class="space-y-1.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-slate-900 truncate">${escapeHtml(t.fullName || t.email || "Technician")}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${isVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                  ${isVerified ? 'ID Verified' : 'Pending ID'}
+                </span>
+              </div>
+              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(t.email || "")}</div>
+              ${t.govIdUrl ? `
+                <img
+                  src="${t.govIdUrl}"
+                  alt="Government ID"
+                  onclick="openGovIdModal('${escapeHtml(t.uid)}')"
+                  class="w-full h-32 object-cover rounded-lg border border-slate-300 bg-white cursor-pointer mt-1"
+                />
+              ` : `
+                <div class="h-24 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-[11px] text-slate-400">
+                  Walang na-upload na ID
+                </div>
+              `}
+            </div>
+            <div class="flex items-center gap-2">
+              ${t.govIdUrl ? `
+                <button type="button" onclick="openGovIdModal('${escapeHtml(t.uid)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-amber-400 text-[11px] font-extrabold">
+                  View ID
+                </button>
+              ` : ""}
+              ${!isVerified && t.govIdUrl ? `
+                <button type="button" onclick="verifyTechnicianId('${escapeHtml(t.uid)}')" class="flex-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">
+                  Verify ID
+                </button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.openGovIdModal = function (techUid) {
+      const tech = techProfilesCache.find(t => t.uid === techUid);
+      if (!tech || !tech.govIdUrl) return;
+      document.getElementById("govIdModalTitle").textContent = `Valid ID • ${tech.fullName || "Technician"}`;
+      document.getElementById("govIdModalMeta").textContent = `${tech.email || ""} • ${tech.idVerified ? "Verified" : "Pending Verification"}`;
+      document.getElementById("govIdModalImg").src = tech.govIdUrl;
+      document.getElementById("govIdModal").classList.remove("hidden");
+    };
+
+    window.closeGovIdModal = function () {
+      document.getElementById("govIdModal").classList.add("hidden");
+    };
+
+    window.verifyTechnicianId = async function (techUid) {
+      if (!currentUser || currentRole !== "admin" || !techUid) return;
+      await updateDoc(doc(db, "technicians", techUid), {
+        idVerified: true,
+        idVerifiedBy: currentUser.displayName || currentUser.email || "Admin",
+        idVerifiedAt: serverTimestamp()
+      });
+    };
 
     // --- Receipt Verification Helpers ---
     function renderReceiptBlock(booking) {
@@ -554,9 +810,11 @@
       }
     };
 
-    function startRealtimeListeners() {
+    function startRealtimeListeners(isAdmin) {
       if (unsubBookings) unsubBookings();
       if (unsubDispatches) unsubDispatches();
+      if (unsubTechProfile) unsubTechProfile();
+      if (unsubAllTechs) unsubAllTechs();
 
       const bookingsRef = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
       unsubBookings = onSnapshot(bookingsRef, (snap) => {
@@ -571,17 +829,37 @@
         jobs = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
         renderJobs();
       });
+
+      if (!isAdmin && currentUser) {
+        unsubTechProfile = onSnapshot(doc(db, "technicians", currentUser.uid), (snap) => {
+          currentTechProfile = snap.exists() ? snap.data() : null;
+          updateTechIdBanner();
+          renderOpenBookings();
+        });
+      }
+
+      if (isAdmin) {
+        unsubAllTechs = onSnapshot(collection(db, "technicians"), (snap) => {
+          techProfilesCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderTechIdApprovals();
+        });
+      }
     }
 
-    onAuthStateChanged(auth, (user) => {
+    onAuthStateChanged(auth, async (user) => {
       const loginScreen = document.getElementById("loginScreen");
       if (!user) {
         currentUser = null;
         currentRole = null;
+        currentTechProfile = null;
         if (unsubBookings) unsubBookings();
         if (unsubDispatches) unsubDispatches();
+        if (unsubTechProfile) unsubTechProfile();
+        if (unsubAllTechs) unsubAllTechs();
         loginScreen.classList.remove("hidden");
         document.getElementById("roleBadge").textContent = "Signed Out";
+        document.getElementById("techIdStatusBanner").classList.add("hidden");
+        document.getElementById("adminTechIdSection").classList.add("hidden");
         return;
       }
 
@@ -603,7 +881,17 @@
         el.classList.toggle("hidden", !isAdmin);
       });
 
-      startRealtimeListeners();
+      if (!isAdmin) {
+        try {
+          const profSnap = await getDoc(doc(db, "technicians", user.uid));
+          currentTechProfile = profSnap.exists() ? profSnap.data() : null;
+        } catch (_) {
+          currentTechProfile = null;
+        }
+      }
+
+      updateTechIdBanner();
+      startRealtimeListeners(isAdmin);
     });
 
     window.handleEmailLogin = async function (e) {
@@ -645,12 +933,31 @@
         return;
       }
 
+      if (!pendingRegGovIdDataUrl) {
+        errEl.textContent = "Kailangang mag-upload ng Valid Government ID bago gumawa ng technician account.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
       btn.disabled = true;
       btn.textContent = "Creating account...";
 
       try {
         const cred = await createUserWithEmailAndPassword(auth, email, password);
         await updateProfile(cred.user, { displayName: name });
+        await setDoc(doc(db, "technicians", cred.user.uid), {
+          uid: cred.user.uid,
+          fullName: name,
+          email,
+          role: "technician",
+          govIdUrl: pendingRegGovIdDataUrl,
+          govIdFileName: pendingRegGovIdName || "government-id.jpg",
+          idVerified: false,
+          createdAt: serverTimestamp()
+        });
+        pendingRegGovIdDataUrl = "";
+        pendingRegGovIdName = "";
+        document.getElementById("regIdPreviewBox").classList.add("hidden");
         document.getElementById("registerForm").reset();
       } catch (err) {
         if (err.code === "auth/email-already-in-use") {
@@ -699,6 +1006,11 @@
 
     window.acceptBooking = async function (bookingDocId) {
       if (!currentUser) return;
+      if (!canCurrentUserAcceptBooking()) {
+        alert("Kailangang naka-upload ang Valid Government ID mo at na-verify ng Admin bago makapag-accept ng booking.");
+        return;
+      }
+
       const booking = openBookings.find(b => b.docId === bookingDocId);
       if (!booking) return;
 
@@ -750,6 +1062,8 @@
         return;
       }
 
+      const canAccept = canCurrentUserAcceptBooking();
+
       listEl.innerHTML = openBookings.map(b => {
         const bId = b.bookingId || b.docId;
         return `
@@ -769,8 +1083,13 @@
               <button type="button" onclick="openTechChatModal('${escapeHtml(bId)}', '${escapeHtml(b.custName || "Customer")}')" class="px-3 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs shadow transition">
                 Chat
               </button>
-              <button type="button" onclick="acceptBooking('${escapeHtml(b.docId)}')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow transition">
-                Accept Booking
+              <button
+                type="button"
+                ${canAccept ? "" : "disabled"}
+                onclick="acceptBooking('${escapeHtml(b.docId)}')"
+                class="flex-1 py-2.5 rounded-xl ${canAccept ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer' : 'bg-slate-200 text-slate-500 cursor-not-allowed'} font-extrabold text-xs shadow transition"
+              >
+                ${canAccept ? "Accept Booking" : "ID Verification Required"}
               </button>
             </div>
           </div>
@@ -791,7 +1110,7 @@
       const j = jobs.find(item => item.id === id);
       if (!j) return;
       const msg =
-        `VSMARTLOCK INSTALLER (${j.id})\n` +
+        `VSMARTLOCK INSTALLER PORTAL (${j.id})\n` +
         `Service: ${j.serviceType || j.serviceLabel}\n` +
         `Tech: ${j.techName}\n` +
         `Date: ${j.jobDate}\n` +
@@ -859,7 +1178,7 @@
               <div class="flex items-center gap-2">
                 ${chatBookingId ? `<button type="button" onclick="openTechChatModal('${escapeHtml(chatBookingId)}', '${escapeHtml(j.custName || "Customer")}')" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold">Chat</button>` : ''}
                 <button type="button" onclick="sendWhatsAppSlip('${escapeHtml(j.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Send Slip</button>
-                ${isAdmin ? `<button type="button" onclick="deleteJob('${escapeHtml(j.id)}')" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
+                ${isAdmin ? `<button type="button" onclick="deleteJob('${escapeHtml(j.id)}')" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
               </div>
             </div>
           </div>
