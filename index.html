@@ -119,6 +119,9 @@
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <span id="roleBadge" class="px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">Signed Out</span>
+        <button id="techChatAdminHeaderBtn" type="button" onclick="openAdminTechChatForSelf()" class="hidden px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-extrabold transition shadow">
+          Chat Admin
+        </button>
         <button onclick="exportCSV()" class="admin-only px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition">Export CSV</button>
         <button onclick="handleLogout()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 font-semibold border border-rose-500/30 transition">Sign Out</button>
       </div>
@@ -127,16 +130,19 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-    <!-- Technician ID Verification Status Banner (Shown for non-admin technicians) -->
+    <!-- Technician ID & Account Status Banner (Shown for non-admin technicians) -->
     <section id="techIdStatusBanner" class="hidden rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white shadow-sm">
       <div class="space-y-1 text-xs">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span id="techIdBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">ID Pending Admin Verification</span>
-          <strong class="text-slate-900">Valid Government ID Requirement</strong>
+          <strong class="text-slate-900">Technician Account &amp; Government ID Status</strong>
         </div>
         <p id="techIdDesc" class="text-slate-600">Dapat may na-upload kang Valid Government ID at na-verify ng Admin bago makapag-accept ng booking mula sa booking app.</p>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" onclick="openAdminTechChatForSelf()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold transition">
+          Chat Admin
+        </button>
         <label class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-extrabold cursor-pointer transition">
           Upload / Update ID
           <input id="techPortalIdInput" type="file" accept="image/*" onchange="handlePortalTechIdUpload(event)" class="hidden" />
@@ -144,17 +150,20 @@
       </div>
     </section>
 
-    <!-- Admin: Technician Government ID Approvals -->
+    <!-- Admin: Technician Government ID Approvals, Suspend Control & Direct Tech Chat -->
     <section id="adminTechIdSection" class="admin-only hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
-          <h2 class="text-base font-extrabold text-slate-900">Technician Valid Government ID Verification</h2>
-          <p class="text-xs text-slate-500">I-verify muna ang Valid Government ID ng technician bago sila makapag-accept ng bookings mula sa booking app.</p>
+          <h2 class="text-base font-extrabold text-slate-900">Technician ID Verification, Suspend Control &amp; Admin Chat</h2>
+          <p class="text-xs text-slate-500">I-verify ang Valid Government ID, makipag-chat sa installer, o i-suspend pansamantala para hindi makapag-accept ng booking.</p>
         </div>
-        <span id="pendingTechIdCount" class="px-3 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-extrabold self-start sm:self-auto">0 Pending ID</span>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <span id="pendingTechIdCount" class="px-3 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-extrabold">0 Pending ID</span>
+          <span id="suspendedTechCount" class="px-3 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-extrabold">0 Suspended</span>
+        </div>
       </div>
       <div id="techIdList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        <p class="text-xs text-slate-400">Walang nakarehistrong technician IDs sa ngayon.</p>
+        <p class="text-xs text-slate-400">Walang nakarehistrong technician accounts sa ngayon.</p>
       </div>
     </section>
 
@@ -186,7 +195,7 @@
             <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold uppercase">Booking App Sync</span>
             <h2 class="text-base font-extrabold text-slate-900">Incoming Customer Bookings (SmartLock &amp; Installation Only)</h2>
           </div>
-          <p class="text-xs text-slate-500 mt-1">Kailangang verified ng Admin ang Valid Government ID ng technician bago mag-<strong>Accept Booking</strong>. Puwede ring i-tap ang <strong>Chat</strong> para makausap ang customer.</p>
+          <p class="text-xs text-slate-500 mt-1">Kailangang verified ang Valid Government ID ng technician at hindi naka-suspend bago mag-<strong>Accept Booking</strong>.</p>
         </div>
         <span id="openBookingCount" class="px-3 py-1 rounded-lg bg-slate-900 text-amber-400 text-xs font-extrabold self-start sm:self-auto">0 Open</span>
       </div>
@@ -203,7 +212,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-4">
         <div>
           <h2 class="text-base font-extrabold text-slate-900">Technician Dispatch Queue</h2>
-          <p class="text-xs text-slate-500">Update job status, chat with customer, verify uploaded payment receipts, or send dispatch slip via WhatsApp.</p>
+          <p class="text-xs text-slate-500">Update job status, chat with customer, verify uploaded receipts, or cancel/reopen booking (Admin only).</p>
         </div>
         <select id="statusFilter" onchange="renderJobs()" class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white font-semibold text-slate-700">
           <option value="All">All Statuses</option>
@@ -273,7 +282,7 @@
     </div>
   </div>
 
-  <!-- Technician Booking Chat Modal -->
+  <!-- Technician <-> Customer Booking Chat Modal -->
   <div id="techChatModal" onclick="closeTechChatModal()" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh]">
       <div class="px-5 py-3.5 bg-slate-950 text-white flex items-center justify-between gap-2 shrink-0">
@@ -293,6 +302,32 @@
       <form onsubmit="sendTechChatReply(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
         <input id="techChatInput" type="text" required placeholder="Sumulat ng mensahe para sa customer..." class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
         <button id="techChatSendBtn" type="submit" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow">
+          Send
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Technician <-> Admin Direct Chat Modal -->
+  <div id="adminTechChatModal" onclick="closeAdminTechChatModal()" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh]">
+      <div class="px-5 py-3.5 bg-slate-950 text-white flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 id="adminTechChatTitle" class="text-sm font-extrabold text-amber-400">Technician &amp; Admin Support Chat</h3>
+          <p id="adminTechChatSubtitle" class="text-[11px] text-slate-300 font-semibold"></p>
+        </div>
+        <button type="button" onclick="closeAdminTechChatModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">Close</button>
+      </div>
+
+      <div id="adminTechChatMessages" class="p-4 space-y-2.5 overflow-y-auto flex-1 bg-slate-50 text-xs">
+        <p class="text-slate-400 text-center py-6">Loading messages...</p>
+      </div>
+
+      <p id="adminTechChatError" class="hidden px-4 py-1.5 text-[11px] text-rose-600 bg-rose-50 font-semibold"></p>
+
+      <form onsubmit="sendAdminTechChatMessage(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+        <input id="adminTechChatInput" type="text" required placeholder="Sumulat ng mensahe..." class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+        <button id="adminTechChatSendBtn" type="submit" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow">
           Send
         </button>
       </form>
@@ -337,8 +372,7 @@
 
     const ADMIN_EMAILS = [
       "vergel0811@gmail.com",
-      "vmk.homeautomation@gmail.com",
-      "sales.vsmarthomeautomation@gmail.com"
+      "vmk.homeautomation@gmail.com"
     ];
 
     const TECH_INVITE_CODE = "VSMART2026";
@@ -357,9 +391,11 @@
     let unsubBookings = null;
     let unsubDispatches = null;
     let unsubTechChat = null;
+    let unsubAdminTechChat = null;
     let unsubTechProfile = null;
     let unsubAllTechs = null;
     let activeChatBookingId = null;
+    let activeAdminTechChatUid = null;
     let selectedReceiptBooking = null;
     let pendingRegGovIdDataUrl = "";
     let pendingRegGovIdName = "";
@@ -381,9 +417,15 @@
       return allBookings.find(b => (b.bookingId || b.docId) === bookingId) || null;
     }
 
+    function isAccountSuspended() {
+      if (!currentUser || currentRole === "admin") return false;
+      return Boolean(currentTechProfile && currentTechProfile.suspended === true);
+    }
+
     function canCurrentUserAcceptBooking() {
       if (!currentUser) return false;
       if (currentRole === "admin") return true;
+      if (isAccountSuspended()) return false;
       return Boolean(currentTechProfile && currentTechProfile.idVerified === true && currentTechProfile.govIdUrl);
     }
 
@@ -462,18 +504,27 @@
 
     function updateTechIdBanner() {
       const banner = document.getElementById("techIdStatusBanner");
+      const headerChatBtn = document.getElementById("techChatAdminHeaderBtn");
       if (!currentUser || currentRole === "admin") {
         banner.classList.add("hidden");
+        if (headerChatBtn) headerChatBtn.classList.add("hidden");
         return;
       }
 
+      if (headerChatBtn) headerChatBtn.classList.remove("hidden");
       banner.classList.remove("hidden");
       const badge = document.getElementById("techIdBadge");
       const desc = document.getElementById("techIdDesc");
+      const suspended = isAccountSuspended();
       const verified = Boolean(currentTechProfile && currentTechProfile.idVerified === true);
       const hasId = Boolean(currentTechProfile && currentTechProfile.govIdUrl);
 
-      if (verified) {
+      if (suspended) {
+        banner.className = "rounded-2xl border-2 border-rose-500 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-rose-50 shadow-sm";
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-600 text-white";
+        badge.textContent = "Account Temporarily Suspended";
+        desc.textContent = "Pansamantalang naka-suspend ang account mo ng Admin. Hindi ka muna makakapag-accept ng booking—i-tap ang Chat Admin para makipag-ugnayan.";
+      } else if (verified) {
         banner.className = "rounded-2xl border border-emerald-300 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-emerald-50/70 shadow-sm";
         badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800";
         badge.textContent = "ID Verified by Admin";
@@ -496,26 +547,35 @@
       const section = document.getElementById("adminTechIdSection");
       const listEl = document.getElementById("techIdList");
       const countEl = document.getElementById("pendingTechIdCount");
+      const suspCountEl = document.getElementById("suspendedTechCount");
       section.classList.remove("hidden");
 
       const pendingCount = techProfilesCache.filter(t => t.govIdUrl && t.idVerified !== true).length;
+      const suspendedCount = techProfilesCache.filter(t => t.suspended === true).length;
       countEl.textContent = `${pendingCount} Pending ID`;
+      if (suspCountEl) suspCountEl.textContent = `${suspendedCount} Suspended`;
 
       if (techProfilesCache.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-slate-400">Walang nakarehistrong technician IDs sa ngayon.</p>`;
+        listEl.innerHTML = `<p class="text-xs text-slate-400">Walang nakarehistrong technician accounts sa ngayon.</p>`;
         return;
       }
 
       listEl.innerHTML = techProfilesCache.map(t => {
         const isVerified = t.idVerified === true;
+        const isSuspended = t.suspended === true;
+        const techName = t.fullName || t.email || "Technician";
+
         return `
-          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-3">
+          <div class="p-3.5 rounded-xl border ${isSuspended ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200 bg-slate-50'} flex flex-col justify-between gap-3">
             <div class="space-y-1.5 text-xs">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-extrabold text-slate-900 truncate">${escapeHtml(t.fullName || t.email || "Technician")}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${isVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                  ${isVerified ? 'ID Verified' : 'Pending ID'}
-                </span>
+              <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                <span class="font-extrabold text-slate-900 truncate">${escapeHtml(techName)}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${isSuspended ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white">Suspended</span>` : ""}
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                    ${isVerified ? 'ID Verified' : 'Pending ID'}
+                  </span>
+                </div>
               </div>
               <div class="text-[11px] text-slate-500 truncate">${escapeHtml(t.email || "")}</div>
               ${t.govIdUrl ? `
@@ -531,17 +591,27 @@
                 </div>
               `}
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="openAdminTechChatModal('${escapeHtml(t.uid)}', '${escapeHtml(techName)}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold">
+                Chat
+              </button>
               ${t.govIdUrl ? `
                 <button type="button" onclick="openGovIdModal('${escapeHtml(t.uid)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-amber-400 text-[11px] font-extrabold">
                   View ID
                 </button>
               ` : ""}
               ${!isVerified && t.govIdUrl ? `
-                <button type="button" onclick="verifyTechnicianId('${escapeHtml(t.uid)}')" class="flex-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">
+                <button type="button" onclick="verifyTechnicianId('${escapeHtml(t.uid)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">
                   Verify ID
                 </button>
               ` : ""}
+              <button
+                type="button"
+                onclick="toggleSuspendTechnician('${escapeHtml(t.uid)}', ${!isSuspended})"
+                class="px-2.5 py-1.5 rounded-lg ${isSuspended ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-rose-600 hover:bg-rose-700 text-white'} text-[11px] font-extrabold ml-auto"
+              >
+                ${isSuspended ? 'Unsuspend' : 'Suspend'}
+              </button>
             </div>
           </div>
         `;
@@ -568,6 +638,139 @@
         idVerifiedBy: currentUser.displayName || currentUser.email || "Admin",
         idVerifiedAt: serverTimestamp()
       });
+    };
+
+    window.toggleSuspendTechnician = async function (techUid, suspendFlag) {
+      if (!currentUser || currentRole !== "admin" || !techUid) return;
+      await updateDoc(doc(db, "technicians", techUid), {
+        suspended: Boolean(suspendFlag),
+        suspendedUpdatedBy: currentUser.displayName || currentUser.email || "Admin",
+        suspendedUpdatedAt: serverTimestamp()
+      });
+    };
+
+    // --- Technician <-> Admin Direct Chat ---
+    window.openAdminTechChatForSelf = function () {
+      if (!currentUser || currentRole === "admin") return;
+      const myName = (currentTechProfile && currentTechProfile.fullName) || currentUser.displayName || currentUser.email || "Technician";
+      openAdminTechChatModal(currentUser.uid, myName);
+    };
+
+    window.openAdminTechChatModal = function (techUid, techName = "Technician") {
+      if (!currentUser || !techUid) return;
+      activeAdminTechChatUid = techUid;
+
+      const titleEl = document.getElementById("adminTechChatTitle");
+      const subEl = document.getElementById("adminTechChatSubtitle");
+      if (currentRole === "admin") {
+        titleEl.textContent = `Admin Chat • ${techName}`;
+        subEl.textContent = "Direct message sa technician installer";
+      } else {
+        titleEl.textContent = "Chat with Admin";
+        subEl.textContent = `Technician: ${techName}`;
+      }
+
+      document.getElementById("adminTechChatError").classList.add("hidden");
+      document.getElementById("adminTechChatInput").value = "";
+      document.getElementById("adminTechChatModal").classList.remove("hidden");
+
+      if (unsubAdminTechChat) unsubAdminTechChat();
+      const q = query(collection(db, "tech_admin_chats", techUid, "messages"));
+      unsubAdminTechChat = onSnapshot(q, (snap) => {
+        const msgs = [];
+        snap.forEach(d => msgs.push({ id: d.id, ...d.data() }));
+        msgs.sort((a, b) => {
+          const ta = a.createdAt && a.createdAt.seconds ? a.createdAt.seconds : 0;
+          const tb = b.createdAt && b.createdAt.seconds ? b.createdAt.seconds : 0;
+          return ta - tb;
+        });
+
+        const box = document.getElementById("adminTechChatMessages");
+        if (msgs.length === 0) {
+          box.innerHTML = `<div class="text-center text-slate-400 py-6">Wala pang mensahe. Magpadala ng mensahe sa ibaba.</div>`;
+          return;
+        }
+
+        box.innerHTML = msgs.map(m => {
+          const isMine = m.senderUid === currentUser.uid;
+          const roleLabel = m.senderRole === "admin" ? "Admin" : "Technician";
+          const label = isMine ? `You (${m.senderName || roleLabel})` : `${m.senderName || roleLabel} (${roleLabel})`;
+          return `
+            <div class="flex flex-col ${isMine ? "items-end" : "items-start"}">
+              <div class="text-[10px] font-bold text-slate-400 mb-0.5">${escapeHtml(label)}</div>
+              <div class="max-w-[80%] px-3.5 py-2 rounded-2xl ${isMine ? "bg-amber-500 text-slate-950 font-semibold rounded-br-sm" : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-sm"}">
+                ${escapeHtml(m.text || "")}
+              </div>
+            </div>
+          `;
+        }).join("");
+        box.scrollTop = box.scrollHeight;
+      });
+    };
+
+    window.closeAdminTechChatModal = function () {
+      if (unsubAdminTechChat) {
+        unsubAdminTechChat();
+        unsubAdminTechChat = null;
+      }
+      activeAdminTechChatUid = null;
+      document.getElementById("adminTechChatModal").classList.add("hidden");
+    };
+
+    window.sendAdminTechChatMessage = async function (e) {
+      e.preventDefault();
+      if (!currentUser || !activeAdminTechChatUid) return;
+      const input = document.getElementById("adminTechChatInput");
+      const btn = document.getElementById("adminTechChatSendBtn");
+      const errEl = document.getElementById("adminTechChatError");
+      const text = input.value.trim();
+      if (!text) return;
+
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      try {
+        const senderName =
+          (currentTechProfile && currentTechProfile.fullName) ||
+          currentUser.displayName ||
+          currentUser.email ||
+          (currentRole === "admin" ? "Admin" : "Technician");
+        await addDoc(collection(db, "tech_admin_chats", activeAdminTechChatUid, "messages"), {
+          text,
+          senderUid: currentUser.uid,
+          senderName,
+          senderRole: currentRole === "admin" ? "admin" : "technician",
+          createdAt: serverTimestamp()
+        });
+        input.value = "";
+      } catch (err) {
+        errEl.textContent = "Hindi naipadala ang mensahe: " + err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    // --- Admin-Only: Cancel Assigned Booking on Installer & Reopen for Other Technicians ---
+    window.adminReopenBookingFromInstaller = async function (dispatchId) {
+      if (!currentUser || currentRole !== "admin" || !dispatchId) return;
+      const job = jobs.find(item => item.id === dispatchId);
+      if (!job) return;
+
+      const linkedBooking = job.sourceBookingId ? findBookingRecord(job.sourceBookingId) : null;
+      const bookingDocId = (linkedBooking && linkedBooking.docId) || job.sourceBookingId;
+
+      if (bookingDocId) {
+        await updateDoc(doc(db, "bookings", bookingDocId), {
+          status: "Open",
+          assignedTechUid: null,
+          assignedTechName: "",
+          dispatchId: null,
+          reopenedByAdmin: currentUser.email || "Admin",
+          reopenedAt: serverTimestamp()
+        });
+      }
+
+      await deleteDoc(doc(db, "dispatches", dispatchId));
     };
 
     // --- Receipt Verification Helpers ---
@@ -860,6 +1063,8 @@
         document.getElementById("roleBadge").textContent = "Signed Out";
         document.getElementById("techIdStatusBanner").classList.add("hidden");
         document.getElementById("adminTechIdSection").classList.add("hidden");
+        const headerChatBtn = document.getElementById("techChatAdminHeaderBtn");
+        if (headerChatBtn) headerChatBtn.classList.add("hidden");
         return;
       }
 
@@ -953,6 +1158,7 @@
           govIdUrl: pendingRegGovIdDataUrl,
           govIdFileName: pendingRegGovIdName || "government-id.jpg",
           idVerified: false,
+          suspended: false,
           createdAt: serverTimestamp()
         });
         pendingRegGovIdDataUrl = "";
@@ -1006,6 +1212,10 @@
 
     window.acceptBooking = async function (bookingDocId) {
       if (!currentUser) return;
+      if (isAccountSuspended()) {
+        alert("Naka-suspend ang account mo ng Admin. Hindi ka muna makakapag-accept ng booking.");
+        return;
+      }
       if (!canCurrentUserAcceptBooking()) {
         alert("Kailangang naka-upload ang Valid Government ID mo at na-verify ng Admin bago makapag-accept ng booking.");
         return;
@@ -1014,7 +1224,7 @@
       const booking = openBookings.find(b => b.docId === bookingDocId);
       if (!booking) return;
 
-      const techName = currentUser.displayName || currentUser.email;
+      const techName = (currentTechProfile && currentTechProfile.fullName) || currentUser.displayName || currentUser.email;
       const qty = parseInt(booking.qty || 1, 10) || 1;
       const rate = parseFloat(booking.rate || (booking.serviceType === "Installation Only" ? 1500 : 2000)) || 1500;
       const transport = parseFloat(booking.distanceFee || 0) || 0;
@@ -1062,7 +1272,9 @@
         return;
       }
 
+      const suspended = isAccountSuspended();
       const canAccept = canCurrentUserAcceptBooking();
+      const lockedLabel = suspended ? "Account Suspended" : "ID Verification Required";
 
       listEl.innerHTML = openBookings.map(b => {
         const bId = b.bookingId || b.docId;
@@ -1089,7 +1301,7 @@
                 onclick="acceptBooking('${escapeHtml(b.docId)}')"
                 class="flex-1 py-2.5 rounded-xl ${canAccept ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer' : 'bg-slate-200 text-slate-500 cursor-not-allowed'} font-extrabold text-xs shadow transition"
               >
-                ${canAccept ? "Accept Booking" : "ID Verification Required"}
+                ${canAccept ? "Accept Booking" : lockedLabel}
               </button>
             </div>
           </div>
@@ -1175,10 +1387,11 @@
                 ${isAdmin ? `<span class="text-amber-700">Admin 20%: <strong>${peso(j.adminFee || 0)}</strong></span>` : ''}
                 ${isAdmin ? `<span class="text-emerald-700">Tech Net: <strong>${peso(j.techNet || 0)}</strong></span>` : ''}
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 ${chatBookingId ? `<button type="button" onclick="openTechChatModal('${escapeHtml(chatBookingId)}', '${escapeHtml(j.custName || "Customer")}')" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold">Chat</button>` : ''}
                 <button type="button" onclick="sendWhatsAppSlip('${escapeHtml(j.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Send Slip</button>
-                ${isAdmin ? `<button type="button" onclick="deleteJob('${escapeHtml(j.id)}')" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
+                ${isAdmin ? `<button type="button" onclick="adminReopenBookingFromInstaller('${escapeHtml(j.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Cancel &amp; Reopen</button>` : ''}
+                ${isAdmin ? `<button type="button" onclick="deleteJob('${escapeHtml(j.id)}')" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
               </div>
             </div>
           </div>
