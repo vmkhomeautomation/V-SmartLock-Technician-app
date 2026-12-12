@@ -134,6 +134,26 @@
       </div>
     </section>
 
+    <!-- Incoming Bookings From V-SmartLock Booking App -->
+    <section class="bg-white rounded-2xl border-2 border-amber-400/60 shadow-sm p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold uppercase">Booking App Sync</span>
+            <h2 class="text-base font-extrabold text-slate-900">Incoming Customer Bookings (SmartLock &amp; Installation Only)</h2>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">Kapag may bagong booking mula sa V-SmartLock Booking app, i-tap ang <strong>Accept Booking</strong> para i-claim ang job.</p>
+        </div>
+        <span id="openBookingCount" class="px-3 py-1 rounded-lg bg-slate-900 text-amber-400 text-xs font-extrabold self-start sm:self-auto">0 Open</span>
+      </div>
+
+      <div id="openBookingsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="col-span-full text-center py-8 text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">
+          Walang open customer bookings sa ngayon.
+        </div>
+      </div>
+    </section>
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
       <!-- Left: Job Dispatch & Rate Calculator -->
@@ -273,6 +293,18 @@
       sendPasswordResetEmail,
       signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      query,
+      orderBy,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyBlSNv9FFK4wrG6pq5AyAZDsxYUYrqUi_4",
@@ -294,9 +326,14 @@
 
     const app = initializeApp(FIREBASE_CONFIG);
     const auth = getAuth(app);
+    const db = getFirestore(app);
 
+    let currentUser = null;
     let currentRole = null;
-    let jobs = JSON.parse(localStorage.getItem("vsmartlock_tech_dispatches") || "[]");
+    let openBookings = [];
+    let jobs = [];
+    let unsubBookings = null;
+    let unsubDispatches = null;
 
     window.switchAuthTab = function (tab) {
       const signInForm = document.getElementById("signInForm");
@@ -317,15 +354,37 @@
       }
     };
 
+    function startRealtimeListeners() {
+      if (unsubBookings) unsubBookings();
+      if (unsubDispatches) unsubDispatches();
+
+      const bookingsRef = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
+      unsubBookings = onSnapshot(bookingsRef, (snap) => {
+        const allBookings = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        openBookings = allBookings.filter(b => (b.status || "Open") === "Open");
+        renderOpenBookings();
+      });
+
+      const dispatchesRef = query(collection(db, "dispatches"), orderBy("createdAt", "desc"));
+      unsubDispatches = onSnapshot(dispatchesRef, (snap) => {
+        jobs = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        renderJobs();
+      });
+    }
+
     onAuthStateChanged(auth, (user) => {
       const loginScreen = document.getElementById("loginScreen");
       if (!user) {
+        currentUser = null;
         currentRole = null;
+        if (unsubBookings) unsubBookings();
+        if (unsubDispatches) unsubDispatches();
         loginScreen.classList.remove("hidden");
         document.getElementById("roleBadge").textContent = "Signed Out";
         return;
       }
 
+      currentUser = user;
       const email = (user.email || "").toLowerCase();
       const isAdmin = ADMIN_EMAILS.map(e => e.toLowerCase()).includes(email);
       currentRole = isAdmin ? "admin" : "tech";
@@ -347,7 +406,8 @@
       document.querySelectorAll(".admin-only").forEach(el => {
         el.classList.toggle("hidden", !isAdmin);
       });
-      renderJobs();
+
+      startRealtimeListeners();
     });
 
     window.handleEmailLogin = async function (e) {
@@ -437,15 +497,21 @@
       return "₱" + Math.round(n).toLocaleString("en-PH");
     }
 
+    function computePayout(rate, qty, transport, addon) {
+      const laborTotal = (rate * qty) + addon;
+      const grossTotal = laborTotal + transport;
+      const adminFee = laborTotal * 0.20;
+      const techNet = (laborTotal - adminFee) + transport;
+      return { laborTotal, grossTotal, adminFee, techNet };
+    }
+
     window.recalc = function () {
       const rate = parseFloat(document.getElementById("serviceTier").value) || 0;
       const qty = parseInt(document.getElementById("unitQty").value, 10) || 1;
       const transport = parseFloat(document.getElementById("distanceFee").value) || 0;
       const addon = parseFloat(document.getElementById("addonFee").value) || 0;
 
-      const laborTotal = (rate * qty) + addon;
-      const adminFee = laborTotal * 0.20;
-      const techNet = (laborTotal - adminFee) + transport;
+      const { laborTotal, adminFee, techNet } = computePayout(rate, qty, transport, addon);
 
       document.getElementById("calcLabor").textContent = peso(laborTotal);
       document.getElementById("calcTransport").textContent = peso(transport);
@@ -453,7 +519,79 @@
       document.getElementById("calcTechNet").textContent = peso(techNet);
     };
 
-    window.saveDispatch = function (e) {
+    window.acceptBooking = async function (bookingDocId) {
+      if (!currentUser) return;
+      const booking = openBookings.find(b => b.docId === bookingDocId);
+      if (!booking) return;
+
+      const techName = currentUser.displayName || currentUser.email;
+      const qty = parseInt(booking.qty || 1, 10) || 1;
+      const rate = parseFloat(booking.rate || (booking.serviceType === "Installation Only" ? 1500 : 2000)) || 1500;
+      const transport = parseFloat(booking.distanceFee || 0) || 0;
+      const addon = parseFloat(booking.addonFee || 0) || 0;
+      const { grossTotal, adminFee, techNet } = computePayout(rate, qty, transport, addon);
+
+      const dispatchId = "DSP-" + Date.now().toString().slice(-5);
+      const dispatchDoc = {
+        id: dispatchId,
+        sourceBookingId: booking.bookingId || booking.docId,
+        serviceType: booking.serviceType || "SmartLock / Installation",
+        techName,
+        techUid: currentUser.uid,
+        jobDate: booking.jobDate || new Date().toISOString().slice(0, 10),
+        custName: booking.custName || "Customer",
+        custPhone: booking.custPhone || "",
+        siteAddress: booking.siteAddress || "",
+        serviceLabel: booking.serviceLabel || (booking.serviceType || "Installation"),
+        qty,
+        grossTotal,
+        adminFee,
+        techNet,
+        transport,
+        jobNotes: booking.jobNotes || "",
+        status: "Assigned",
+        createdAt: serverTimestamp()
+      };
+
+      await setDoc(doc(db, "dispatches", dispatchId), dispatchDoc);
+      await updateDoc(doc(db, "bookings", booking.docId), {
+        status: "Accepted",
+        assignedTechUid: currentUser.uid,
+        assignedTechName: techName,
+        dispatchId
+      });
+    };
+
+    window.renderOpenBookings = function () {
+      const countEl = document.getElementById("openBookingCount");
+      const listEl = document.getElementById("openBookingsList");
+      countEl.textContent = `${openBookings.length} Open`;
+
+      if (openBookings.length === 0) {
+        listEl.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">Walang open customer bookings sa ngayon.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = openBookings.map(b => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-amber-50/40 flex flex-col justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-amber-700">${b.bookingId || b.docId}</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-bold">${b.serviceType || "Booking"}</span>
+            </div>
+            <div class="text-sm font-extrabold text-slate-900">${b.custName || "Customer"} <span class="font-normal text-xs text-slate-500">(${b.custPhone || ""})</span></div>
+            <div class="text-xs text-slate-600">${b.siteAddress || ""}</div>
+            <div class="text-xs text-slate-700 font-medium">Schedule: ${b.jobDate || "ASAP"} &bull; Units: ${b.qty || 1}</div>
+            ${b.jobNotes ? `<div class="text-xs text-slate-500">Notes: ${b.jobNotes}</div>` : ""}
+          </div>
+          <button onclick="acceptBooking('${b.docId}')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow transition">
+            Accept Booking
+          </button>
+        </div>
+      `).join("");
+    };
+
+    window.saveDispatch = async function (e) {
       e.preventDefault();
       const techName = document.getElementById("techName").value.trim();
       const jobDate = document.getElementById("jobDate").value;
@@ -468,14 +606,14 @@
       const addon = parseFloat(document.getElementById("addonFee").value) || 0;
       const jobNotes = document.getElementById("jobNotes").value.trim();
 
-      const laborTotal = (rate * qty) + addon;
-      const grossTotal = laborTotal + transport;
-      const adminFee = laborTotal * 0.20;
-      const techNet = (laborTotal - adminFee) + transport;
+      const { grossTotal, adminFee, techNet } = computePayout(rate, qty, transport, addon);
+      const id = "DSP-" + Date.now().toString().slice(-5);
 
       const job = {
-        id: "DSP-" + Date.now().toString().slice(-5),
+        id,
+        serviceType: "Direct Dispatch",
         techName,
+        techUid: currentUser ? currentUser.uid : null,
         jobDate,
         custName,
         custPhone,
@@ -487,28 +625,23 @@
         techNet,
         transport,
         jobNotes,
-        status: "Assigned"
+        status: "Assigned",
+        createdAt: serverTimestamp()
       };
 
-      jobs.unshift(job);
-      localStorage.setItem("vsmartlock_tech_dispatches", JSON.stringify(jobs));
+      await setDoc(doc(db, "dispatches", id), job);
       document.getElementById("dispatchForm").reset();
       recalc();
-      renderJobs();
-      sendWhatsAppSlip(job.id);
+      sendWhatsAppSlip(id);
     };
 
-    window.updateStatus = function (id, newStatus) {
-      jobs = jobs.map(j => j.id === id ? { ...j, status: newStatus } : j);
-      localStorage.setItem("vsmartlock_tech_dispatches", JSON.stringify(jobs));
-      renderJobs();
+    window.updateStatus = async function (id, newStatus) {
+      await updateDoc(doc(db, "dispatches", id), { status: newStatus });
     };
 
-    window.deleteJob = function (id) {
+    window.deleteJob = async function (id) {
       if (currentRole !== "admin") return;
-      jobs = jobs.filter(j => j.id !== id);
-      localStorage.setItem("vsmartlock_tech_dispatches", JSON.stringify(jobs));
-      renderJobs();
+      await deleteDoc(doc(db, "dispatches", id));
     };
 
     window.sendWhatsAppSlip = function (id) {
@@ -516,6 +649,7 @@
       if (!j) return;
       const msg =
         `VSMARTLOCK INSTALLER (${j.id})\n` +
+        `Service: ${j.serviceType || j.serviceLabel}\n` +
         `Tech: ${j.techName}\n` +
         `Date: ${j.jobDate}\n` +
         `Client: ${j.custName} (${j.custPhone})\n` +
@@ -533,9 +667,9 @@
       const filtered = filter === "All" ? jobs : jobs.filter(j => j.status === filter);
       const isAdmin = currentRole === "admin";
 
-      const grossSum = jobs.reduce((s, j) => s + j.grossTotal, 0);
-      const adminSum = jobs.reduce((s, j) => s + j.adminFee, 0);
-      const techSum = jobs.reduce((s, j) => s + j.techNet, 0);
+      const grossSum = jobs.reduce((s, j) => s + (j.grossTotal || 0), 0);
+      const adminSum = jobs.reduce((s, j) => s + (j.adminFee || 0), 0);
+      const techSum = jobs.reduce((s, j) => s + (j.techNet || 0), 0);
 
       document.getElementById("kpiTotalJobs").textContent = jobs.length;
       document.getElementById("kpiGross").textContent = peso(grossSum);
@@ -544,7 +678,7 @@
 
       const list = document.getElementById("jobList");
       if (filtered.length === 0) {
-        list.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">No dispatches yet. Create a job order on the left to assign a technician.</div>`;
+        list.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">No dispatches yet. Accept an incoming booking above or create a job order on the left.</div>`;
         return;
       }
 
@@ -566,16 +700,16 @@
           </div>
           <div class="text-sm font-extrabold text-slate-900">${j.custName} <span class="font-normal text-xs text-slate-500">(${j.custPhone})</span></div>
           <div class="text-xs text-slate-600">${j.siteAddress}</div>
-          <div class="text-xs text-slate-700 font-medium">${j.qty}x ${j.serviceLabel} ${j.jobNotes ? '— ' + j.jobNotes : ''}</div>
+          <div class="text-xs text-slate-700 font-medium">${j.serviceType ? '[' + j.serviceType + '] ' : ''}${j.qty}x ${j.serviceLabel} ${j.jobNotes ? '— ' + j.jobNotes : ''}</div>
           <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="space-x-3">
-              <span>Collect: <strong>${peso(j.grossTotal)}</strong></span>
-              ${isAdmin ? `<span class="text-amber-700">Admin 20%: <strong>${peso(j.adminFee)}</strong></span>` : ''}
-              ${isAdmin ? `<span class="text-emerald-700">Tech Net: <strong>${peso(j.techNet)}</strong></span>` : ''}
+              <span>Collect: <strong>${peso(j.grossTotal || 0)}</strong></span>
+              ${isAdmin ? `<span class="text-amber-700">Admin 20%: <strong>${peso(j.adminFee || 0)}</strong></span>` : ''}
+              ${isAdmin ? `<span class="text-emerald-700">Tech Net: <strong>${peso(j.techNet || 0)}</strong></span>` : ''}
             </div>
             <div class="flex items-center gap-2">
               <button onclick="sendWhatsAppSlip('${j.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Send Slip</button>
-              ${isAdmin ? `<button onclick="deleteJob('${j.id}')" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
+              ${isAdmin ? `<button onclick="deleteJob('${j.id}')" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
             </div>
           </div>
         </div>
