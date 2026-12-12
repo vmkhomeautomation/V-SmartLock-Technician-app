@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vsmartlock | Installer Technician & Admin Dispatch Portal</title>
+  <title>VSMARTLOCK INSTALLER | Technician & Admin Dispatch Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -17,7 +17,7 @@
     <div class="max-w-sm w-full bg-white rounded-2xl shadow-2xl p-6 space-y-5 my-auto">
       <div class="text-center">
         <div class="w-12 h-12 mx-auto rounded-xl bg-amber-500 text-slate-950 font-extrabold text-2xl flex items-center justify-center shadow">V</div>
-        <h2 class="text-lg font-extrabold text-slate-900 mt-3">Vsmartlock Dispatch Portal</h2>
+        <h2 class="text-lg font-extrabold text-slate-900 mt-3 tracking-wide">VSMARTLOCK INSTALLER</h2>
         <p class="text-xs text-slate-500 mt-1">Mag-sign in o mag-register bilang technician.</p>
       </div>
 
@@ -80,8 +80,8 @@
 
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Company Invite Code *</label>
-          <input id="regInviteCode" type="text" required placeholder="Hingin sa Admin (VSMART2026)"
-            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm font-bold uppercase tracking-wider focus:ring-2 focus:ring-amber-500 focus:outline-none" />
+          <input id="regInviteCode" type="password" required autocomplete="off" placeholder="Hingin sa Admin"
+            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm font-bold tracking-wider focus:ring-2 focus:ring-amber-500 focus:outline-none" />
           <p class="text-[11px] text-slate-400 mt-0.5">Para lang sa mga authorized Vsmartlock technicians.</p>
         </div>
 
@@ -100,7 +100,7 @@
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xl flex items-center justify-center shadow">V</div>
         <div>
-          <h1 class="text-lg font-extrabold tracking-tight">Vsmartlock Technician &amp; Admin Dispatch</h1>
+          <h1 class="text-lg font-extrabold tracking-tight">VSMARTLOCK INSTALLER</h1>
           <p class="text-xs text-slate-400">Vsmartlock Home Automation Technology &bull; Field Operations &amp; Payout Calculator</p>
         </div>
       </div>
@@ -515,7 +515,7 @@
       const j = jobs.find(item => item.id === id);
       if (!j) return;
       const msg =
-        `VSMARTLOCK TECH DISPATCH (${j.id})\n` +
+        `VSMARTLOCK INSTALLER (${j.id})\n` +
         `Tech: ${j.techName}\n` +
         `Date: ${j.jobDate}\n` +
         `Client: ${j.custName} (${j.custPhone})\n` +
@@ -575,7 +575,7 @@
             </div>
             <div class="flex items-center gap-2">
               <button onclick="sendWhatsAppSlip('${j.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Send Slip</button>
-              ${isAdmin ? `<button onclick="deleteJob('${j.id}')" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
+              ${isAdmin ? `<button onclick="deleteJob('${j.id}')" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
             </div>
           </div>
         </div>
