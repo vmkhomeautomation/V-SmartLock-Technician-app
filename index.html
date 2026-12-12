@@ -142,7 +142,7 @@
             <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold uppercase">Booking App Sync</span>
             <h2 class="text-base font-extrabold text-slate-900">Incoming Customer Bookings (SmartLock &amp; Installation Only)</h2>
           </div>
-          <p class="text-xs text-slate-500 mt-1">Kapag may bagong booking mula sa V-SmartLock Booking app, i-tap ang <strong>Accept Booking</strong> para i-claim ang job.</p>
+          <p class="text-xs text-slate-500 mt-1">Kapag may bagong booking mula sa V-SmartLock Booking app, i-tap ang <strong>Accept Booking</strong> para i-claim ang job, o i-tap ang <strong>Chat</strong> para makausap ang customer.</p>
         </div>
         <span id="openBookingCount" class="px-3 py-1 rounded-lg bg-slate-900 text-amber-400 text-xs font-extrabold self-start sm:self-auto">0 Open</span>
       </div>
@@ -154,133 +154,90 @@
       </div>
     </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-      <!-- Left: Job Dispatch & Rate Calculator -->
-      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-        <div class="border-b border-slate-100 pb-3">
-          <h2 class="text-base font-extrabold text-slate-900">New Technician Dispatch / Job Order</h2>
-          <p class="text-xs text-slate-500">Auto-calculates installation rate, transport fee, add-ons, and 20% admin fee.</p>
+    <!-- Active Dispatch Queue -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-4">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Technician Dispatch Queue</h2>
+          <p class="text-xs text-slate-500">Update job status, chat with customer, verify uploaded payment receipts, or send dispatch slip via WhatsApp.</p>
         </div>
+        <select id="statusFilter" onchange="renderJobs()" class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white font-semibold text-slate-700">
+          <option value="All">All Statuses</option>
+          <option value="Assigned">Assigned</option>
+          <option value="En Route">En Route</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
 
-        <form id="dispatchForm" onsubmit="saveDispatch(event)" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Technician *</label>
-              <input type="text" id="techName" required placeholder="Tech Name" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Schedule Date *</label>
-              <input type="date" id="jobDate" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-            </div>
-          </div>
+      <div id="jobList" class="space-y-3 flex-1">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Name *</label>
-              <input type="text" id="custName" required placeholder="Client / Condo Unit" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Mobile *</label>
-              <input type="tel" id="custPhone" required placeholder="09XX-XXX-XXXX" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Site Location / City *</label>
-            <input type="text" id="siteAddress" required placeholder="e.g., SMDC Light Residences, Mandaluyong" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Lock Category / Service *</label>
-              <select id="serviceTier" onchange="recalc()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                <option value="1500">Standard Lever / Condo Lock (₱1,500)</option>
-                <option value="2000">Push-Pull / Face ID Flagship (₱2,000)</option>
-                <option value="2500">Glass / Magnetic / Outgate Lock (₱2,500)</option>
-                <option value="1200">Service Call / Re-alignment (₱1,200)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Units Installed *</label>
-              <input type="number" id="unitQty" min="1" value="1" oninput="recalc()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Distance Zone (Transport Fee)</label>
-              <select id="distanceFee" onchange="recalc()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                <option value="0">CAMANAVA / Malabon Base (₱0)</option>
-                <option value="300">Metro Manila Core (₱300)</option>
-                <option value="500">South / North NCR Edge (₱500)</option>
-                <option value="1000">Cavite / Laguna / Bulacan / Rizal (₱1,000)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Door Rectification / Add-ons</label>
-              <select id="addonFee" onchange="recalc()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                <option value="0">None (₱0)</option>
-                <option value="500">Minor Mortise Chisel / Strike Adjust (₱500)</option>
-                <option value="1000">Heavy Door Rectification / Patching (₱1,000)</option>
-                <option value="1500">Full Steel Door / Gate Bracket Fab (₱1,500)</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Model &amp; Scope Notes</label>
-            <input type="text" id="jobNotes" placeholder="e.g., LOOCK S-12, bring 60mm mortise + wood filler" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-          </div>
-
-          <!-- Live Breakdown Box -->
-          <div class="bg-slate-900 text-white rounded-xl p-4 space-y-2 text-xs">
-            <div class="flex justify-between text-slate-300">
-              <span>Labor + Add-ons Subtotal:</span>
-              <span id="calcLabor" class="font-bold text-white">₱1,500</span>
-            </div>
-            <div class="flex justify-between text-slate-300">
-              <span>Distance Transport Fee (100% Tech):</span>
-              <span id="calcTransport" class="font-bold text-white">₱0</span>
-            </div>
-            <div class="flex justify-between text-amber-400 border-t border-slate-700 pt-2">
-              <span>Admin Fee (20% of Labor + Add-ons):</span>
-              <span id="calcAdmin" class="font-extrabold">- ₱300</span>
-            </div>
-            <div class="flex justify-between text-emerald-400 text-sm font-extrabold border-t border-slate-700 pt-2">
-              <span>Technician Net Payout:</span>
-              <span id="calcTechNet">₱1,200</span>
-            </div>
-          </div>
-
-          <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm shadow transition">
-            Create Dispatch &amp; Send to Technician
-          </button>
-        </form>
-      </section>
-
-      <!-- Right: Active Dispatch Queue -->
-      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-4">
-          <div>
-            <h2 class="text-base font-extrabold text-slate-900">Technician Dispatch Queue</h2>
-            <p class="text-xs text-slate-500">Update job status or send dispatch slip directly via WhatsApp / Viber.</p>
-          </div>
-          <select id="statusFilter" onchange="renderJobs()" class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 bg-white font-semibold text-slate-700">
-            <option value="All">All Statuses</option>
-            <option value="Assigned">Assigned</option>
-            <option value="En Route">En Route</option>
-            <option value="Completed">Completed</option>
-          </select>
-        </div>
-
-        <div id="jobList" class="space-y-3 flex-1">
-          <!-- Rendered by JS -->
-        </div>
-      </section>
-
-    </div>
   </main>
+
+  <!-- Receipt Verification Modal -->
+  <div id="adminReceiptModal" onclick="closeAdminReceiptModal()" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
+      <div class="px-5 py-3.5 bg-slate-950 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="adminReceiptTitle" class="text-sm font-extrabold text-amber-400">Verify Payment Receipt</h3>
+          <p id="adminReceiptMeta" class="text-[11px] text-slate-300"></p>
+        </div>
+        <button type="button" onclick="closeAdminReceiptModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">Close</button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto text-xs">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <div><strong>Amount Due / Estimated Total:</strong> <span id="adminPayAmount" class="font-extrabold text-slate-900"></span></div>
+          <div><strong>Payment Method:</strong> <span id="adminPayMethod" class="font-bold"></span></div>
+          <div><strong>Reference No.:</strong> <span id="adminPayRef" class="font-mono font-bold text-slate-900"></span></div>
+          <div><strong>Payment Status:</strong> <span id="adminPayStatus" class="font-bold"></span></div>
+        </div>
+
+        <div class="bg-slate-100 rounded-xl p-2 flex items-center justify-center border border-slate-200">
+          <img id="adminReceiptImg" src="" alt="Uploaded Receipt" class="max-h-[52vh] w-auto object-contain rounded-lg" />
+        </div>
+
+        <p id="adminVerifyError" class="hidden text-xs text-rose-600 font-semibold"></p>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+        <button type="button" onclick="closeAdminReceiptModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">
+          Close
+        </button>
+        <button id="adminVerifyPaymentBtn" type="button" onclick="confirmVerifyPayment()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow">
+          Verify Payment
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Technician Booking Chat Modal -->
+  <div id="techChatModal" onclick="closeTechChatModal()" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[85vh]">
+      <div class="px-5 py-3.5 bg-slate-950 text-white flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="text-sm font-extrabold text-sky-400">Chat with Customer</h3>
+          <p id="techChatSubtitle" class="text-[11px] text-slate-300 font-semibold"></p>
+        </div>
+        <button type="button" onclick="closeTechChatModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">Close</button>
+      </div>
+
+      <div id="techChatMessages" class="p-4 space-y-2.5 overflow-y-auto flex-1 bg-slate-50 text-xs">
+        <p class="text-slate-400 text-center py-6">Loading messages...</p>
+      </div>
+
+      <p id="techChatError" class="hidden px-4 py-1.5 text-[11px] text-rose-600 bg-rose-50 font-semibold"></p>
+
+      <form onsubmit="sendTechChatReply(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+        <input id="techChatInput" type="text" required placeholder="Sumulat ng mensahe para sa customer..." class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+        <button id="techChatSendBtn" type="submit" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow">
+          Send
+        </button>
+      </form>
+    </div>
+  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -300,6 +257,7 @@
       setDoc,
       updateDoc,
       deleteDoc,
+      addDoc,
       onSnapshot,
       query,
       orderBy,
@@ -330,10 +288,252 @@
 
     let currentUser = null;
     let currentRole = null;
+    let allBookings = [];
     let openBookings = [];
     let jobs = [];
     let unsubBookings = null;
     let unsubDispatches = null;
+    let unsubTechChat = null;
+    let activeChatBookingId = null;
+    let selectedReceiptBooking = null;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function peso(n) {
+      return "₱" + Math.round(n).toLocaleString("en-PH");
+    }
+
+    function findBookingRecord(bookingId) {
+      if (!bookingId) return null;
+      return allBookings.find(b => (b.bookingId || b.docId) === bookingId) || null;
+    }
+
+    // --- Receipt Verification Helpers ---
+    function renderReceiptBlock(booking) {
+      if (!booking) return "";
+      const bookingId = booking.bookingId || booking.docId;
+
+      if (!booking.paymentReceiptUrl) {
+        if (!booking.paymentRef && !booking.paymentMethod) return "";
+        return `
+          <div class="mt-2 px-3 py-2 rounded-xl border border-slate-200 bg-white text-[11px] text-slate-600">
+            Payment Info: <strong>${escapeHtml(booking.paymentMethod || "")}</strong> • Ref: <strong>${escapeHtml(booking.paymentRef || "N/A")}</strong> • Status: <strong>${escapeHtml(booking.paymentStatus || "Pending")}</strong> (Walang na-upload na screenshot)
+          </div>
+        `;
+      }
+
+      const isVerified = booking.paymentStatus === "Verified";
+      const badgeClass = isVerified
+        ? "bg-emerald-100 text-emerald-800"
+        : "bg-amber-100 text-amber-800";
+
+      return `
+        <div class="mt-2 p-2.5 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img
+              src="${booking.paymentReceiptUrl}"
+              alt="Payment Receipt"
+              onclick="openAdminReceiptModalById('${escapeHtml(bookingId)}')"
+              class="w-11 h-14 object-cover rounded-lg border border-slate-300 cursor-pointer shrink-0"
+            />
+            <div class="text-[11px] min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-extrabold text-slate-800">${escapeHtml(booking.paymentMethod || "GCash / BDO")}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}">
+                  ${escapeHtml(booking.paymentStatus || "Pending")}
+                </span>
+              </div>
+              <div class="text-slate-600 truncate">Ref: <strong>${escapeHtml(booking.paymentRef || "N/A")}</strong> &bull; Amount: <strong>${peso(booking.estTotal || booking.grossTotal || 0)}</strong></div>
+              ${isVerified && booking.paymentVerifiedBy ? `<div class="text-[10px] text-emerald-700 font-semibold truncate">Verified by: ${escapeHtml(booking.paymentVerifiedBy)}</div>` : ""}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onclick="openAdminReceiptModalById('${escapeHtml(bookingId)}')"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-amber-400 text-[11px] font-extrabold transition"
+            >
+              View Receipt
+            </button>
+            ${!isVerified ? `
+              <button
+                type="button"
+                onclick="quickVerifyPayment('${escapeHtml(bookingId)}')"
+                class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition"
+              >
+                Verify Payment
+              </button>
+            ` : `
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold">
+                Verified
+              </span>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    window.openAdminReceiptModalById = function (bookingId) {
+      const booking = findBookingRecord(bookingId);
+      if (!booking) return;
+      selectedReceiptBooking = booking;
+
+      const resolvedId = booking.bookingId || booking.docId;
+      document.getElementById("adminReceiptTitle").textContent = `Receipt • ${resolvedId}`;
+      document.getElementById("adminReceiptMeta").textContent = `${booking.custName || "Customer"} • ${booking.siteAddress || ""}`;
+      document.getElementById("adminPayAmount").textContent = peso(booking.estTotal || booking.grossTotal || 0);
+      document.getElementById("adminPayMethod").textContent = booking.paymentMethod || "N/A";
+      document.getElementById("adminPayRef").textContent = booking.paymentRef || "N/A";
+      document.getElementById("adminPayStatus").textContent = booking.paymentStatus || "Pending";
+      document.getElementById("adminReceiptImg").src = booking.paymentReceiptUrl || "";
+      document.getElementById("adminVerifyError").classList.add("hidden");
+
+      const verifyBtn = document.getElementById("adminVerifyPaymentBtn");
+      if (booking.paymentStatus === "Verified") {
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = "Already Verified";
+      } else {
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = "Verify Payment";
+      }
+
+      document.getElementById("adminReceiptModal").classList.remove("hidden");
+    };
+
+    window.closeAdminReceiptModal = function () {
+      selectedReceiptBooking = null;
+      document.getElementById("adminReceiptModal").classList.add("hidden");
+    };
+
+    async function markBookingPaymentVerified(bookingId) {
+      if (!currentUser || !bookingId) return;
+      const booking = findBookingRecord(bookingId);
+      const targetDocId = (booking && booking.docId) || bookingId;
+      const verifierName = currentUser.displayName || currentUser.email || "Technician / Admin";
+
+      await updateDoc(doc(db, "bookings", targetDocId), {
+        paymentStatus: "Verified",
+        paymentVerifiedBy: verifierName,
+        paymentVerifiedAt: serverTimestamp()
+      });
+    }
+
+    window.quickVerifyPayment = async function (bookingId) {
+      try {
+        await markBookingPaymentVerified(bookingId);
+      } catch (err) {
+        alert("Hindi na-verify ang payment: " + err.message);
+      }
+    };
+
+    window.confirmVerifyPayment = async function () {
+      if (!selectedReceiptBooking) return;
+      const bookingId = selectedReceiptBooking.bookingId || selectedReceiptBooking.docId;
+      const btn = document.getElementById("adminVerifyPaymentBtn");
+      const errEl = document.getElementById("adminVerifyError");
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+
+      try {
+        await markBookingPaymentVerified(bookingId);
+        document.getElementById("adminPayStatus").textContent = "Verified";
+        btn.textContent = "Already Verified";
+        closeAdminReceiptModal();
+      } catch (err) {
+        errEl.textContent = "Hindi ma-verify ang payment: " + err.message;
+        errEl.classList.remove("hidden");
+        btn.disabled = false;
+        btn.textContent = "Verify Payment";
+      }
+    };
+
+    // --- Technician Chat with Customer Helpers ---
+    window.openTechChatModal = function (bookingId, customerName = "Customer") {
+      if (!currentUser || !bookingId) return;
+      activeChatBookingId = bookingId;
+      document.getElementById("techChatSubtitle").textContent = `${bookingId} • Customer: ${customerName}`;
+      document.getElementById("techChatError").classList.add("hidden");
+      document.getElementById("techChatInput").value = "";
+      document.getElementById("techChatModal").classList.remove("hidden");
+
+      if (unsubTechChat) unsubTechChat();
+      const q = query(collection(db, "bookings", bookingId, "messages"));
+      unsubTechChat = onSnapshot(q, (snap) => {
+        const msgs = [];
+        snap.forEach(d => msgs.push({ id: d.id, ...d.data() }));
+        msgs.sort((a, b) => {
+          const ta = a.createdAt && a.createdAt.seconds ? a.createdAt.seconds : 0;
+          const tb = b.createdAt && b.createdAt.seconds ? b.createdAt.seconds : 0;
+          return ta - tb;
+        });
+
+        const box = document.getElementById("techChatMessages");
+        if (msgs.length === 0) {
+          box.innerHTML = `<div class="text-center text-slate-400 py-6">Wala pang mensahe sa booking na ito. Mag-message sa customer sa ibaba.</div>`;
+          return;
+        }
+
+        box.innerHTML = msgs.map(m => {
+          const isTech = m.senderRole === "technician" || m.senderUid === currentUser.uid;
+          const label = isTech ? `You (${m.senderName || (currentRole === "admin" ? "Admin" : "Technician")})` : (m.senderName || "Customer");
+          return `
+            <div class="flex flex-col ${isTech ? "items-end" : "items-start"}">
+              <div class="text-[10px] font-bold text-slate-400 mb-0.5">${escapeHtml(label)}</div>
+              <div class="max-w-[80%] px-3.5 py-2 rounded-2xl ${isTech ? "bg-amber-500 text-slate-950 font-semibold rounded-br-sm" : "bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-sm"}">
+                ${escapeHtml(m.text || "")}
+              </div>
+            </div>
+          `;
+        }).join("");
+        box.scrollTop = box.scrollHeight;
+      });
+    };
+
+    window.closeTechChatModal = function () {
+      if (unsubTechChat) {
+        unsubTechChat();
+        unsubTechChat = null;
+      }
+      activeChatBookingId = null;
+      document.getElementById("techChatModal").classList.add("hidden");
+    };
+
+    window.sendTechChatReply = async function (e) {
+      e.preventDefault();
+      if (!currentUser || !activeChatBookingId) return;
+      const input = document.getElementById("techChatInput");
+      const btn = document.getElementById("techChatSendBtn");
+      const errEl = document.getElementById("techChatError");
+      const text = input.value.trim();
+      if (!text) return;
+
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      try {
+        const senderName = currentUser.displayName || currentUser.email || (currentRole === "admin" ? "Admin" : "Technician Installer");
+        await addDoc(collection(db, "bookings", activeChatBookingId, "messages"), {
+          text,
+          senderUid: currentUser.uid,
+          senderName,
+          senderRole: "technician",
+          createdAt: serverTimestamp()
+        });
+        input.value = "";
+      } catch (err) {
+        errEl.textContent = "Hindi naipadala ang mensahe: " + err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+      }
+    };
 
     window.switchAuthTab = function (tab) {
       const signInForm = document.getElementById("signInForm");
@@ -360,9 +560,10 @@
 
       const bookingsRef = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
       unsubBookings = onSnapshot(bookingsRef, (snap) => {
-        const allBookings = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        allBookings = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
         openBookings = allBookings.filter(b => (b.status || "Open") === "Open");
         renderOpenBookings();
+        renderJobs();
       });
 
       const dispatchesRef = query(collection(db, "dispatches"), orderBy("createdAt", "desc"));
@@ -396,11 +597,6 @@
         badge.textContent = isAdmin
           ? `Admin • ${displayName}`
           : `Technician • ${displayName}`;
-      }
-
-      const techInput = document.getElementById("techName");
-      if (!isAdmin && user.displayName && techInput && !techInput.value) {
-        techInput.value = user.displayName;
       }
 
       document.querySelectorAll(".admin-only").forEach(el => {
@@ -493,10 +689,6 @@
       await signOut(auth);
     };
 
-    function peso(n) {
-      return "₱" + Math.round(n).toLocaleString("en-PH");
-    }
-
     function computePayout(rate, qty, transport, addon) {
       const laborTotal = (rate * qty) + addon;
       const grossTotal = laborTotal + transport;
@@ -504,20 +696,6 @@
       const techNet = (laborTotal - adminFee) + transport;
       return { laborTotal, grossTotal, adminFee, techNet };
     }
-
-    window.recalc = function () {
-      const rate = parseFloat(document.getElementById("serviceTier").value) || 0;
-      const qty = parseInt(document.getElementById("unitQty").value, 10) || 1;
-      const transport = parseFloat(document.getElementById("distanceFee").value) || 0;
-      const addon = parseFloat(document.getElementById("addonFee").value) || 0;
-
-      const { laborTotal, adminFee, techNet } = computePayout(rate, qty, transport, addon);
-
-      document.getElementById("calcLabor").textContent = peso(laborTotal);
-      document.getElementById("calcTransport").textContent = peso(transport);
-      document.getElementById("calcAdmin").textContent = "- " + peso(adminFee);
-      document.getElementById("calcTechNet").textContent = peso(techNet);
-    };
 
     window.acceptBooking = async function (bookingDocId) {
       if (!currentUser) return;
@@ -572,67 +750,32 @@
         return;
       }
 
-      listEl.innerHTML = openBookings.map(b => `
-        <div class="p-4 rounded-xl border border-slate-200 bg-amber-50/40 flex flex-col justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-amber-700">${b.bookingId || b.docId}</span>
-              <span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-bold">${b.serviceType || "Booking"}</span>
+      listEl.innerHTML = openBookings.map(b => {
+        const bId = b.bookingId || b.docId;
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-amber-50/40 flex flex-col justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-700">${escapeHtml(bId)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-bold">${escapeHtml(b.serviceType || "Booking")}</span>
+              </div>
+              <div class="text-sm font-extrabold text-slate-900">${escapeHtml(b.custName || "Customer")} <span class="font-normal text-xs text-slate-500">(${escapeHtml(b.custPhone || "")})</span></div>
+              <div class="text-xs text-slate-600">${escapeHtml(b.siteAddress || "")}</div>
+              <div class="text-xs text-slate-700 font-medium">Schedule: ${escapeHtml(b.jobDate || "ASAP")} &bull; Units: ${b.qty || 1} &bull; Est: <strong>${peso(b.estTotal || 0)}</strong></div>
+              ${b.jobNotes ? `<div class="text-xs text-slate-500">Notes: ${escapeHtml(b.jobNotes)}</div>` : ""}
+              ${renderReceiptBlock(b)}
             </div>
-            <div class="text-sm font-extrabold text-slate-900">${b.custName || "Customer"} <span class="font-normal text-xs text-slate-500">(${b.custPhone || ""})</span></div>
-            <div class="text-xs text-slate-600">${b.siteAddress || ""}</div>
-            <div class="text-xs text-slate-700 font-medium">Schedule: ${b.jobDate || "ASAP"} &bull; Units: ${b.qty || 1}</div>
-            ${b.jobNotes ? `<div class="text-xs text-slate-500">Notes: ${b.jobNotes}</div>` : ""}
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openTechChatModal('${escapeHtml(bId)}', '${escapeHtml(b.custName || "Customer")}')" class="px-3 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs shadow transition">
+                Chat
+              </button>
+              <button type="button" onclick="acceptBooking('${escapeHtml(b.docId)}')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow transition">
+                Accept Booking
+              </button>
+            </div>
           </div>
-          <button onclick="acceptBooking('${b.docId}')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow transition">
-            Accept Booking
-          </button>
-        </div>
-      `).join("");
-    };
-
-    window.saveDispatch = async function (e) {
-      e.preventDefault();
-      const techName = document.getElementById("techName").value.trim();
-      const jobDate = document.getElementById("jobDate").value;
-      const custName = document.getElementById("custName").value.trim();
-      const custPhone = document.getElementById("custPhone").value.trim();
-      const siteAddress = document.getElementById("siteAddress").value.trim();
-      const serviceSelect = document.getElementById("serviceTier");
-      const serviceLabel = serviceSelect.options[serviceSelect.selectedIndex].text;
-      const rate = parseFloat(serviceSelect.value) || 0;
-      const qty = parseInt(document.getElementById("unitQty").value, 10) || 1;
-      const transport = parseFloat(document.getElementById("distanceFee").value) || 0;
-      const addon = parseFloat(document.getElementById("addonFee").value) || 0;
-      const jobNotes = document.getElementById("jobNotes").value.trim();
-
-      const { grossTotal, adminFee, techNet } = computePayout(rate, qty, transport, addon);
-      const id = "DSP-" + Date.now().toString().slice(-5);
-
-      const job = {
-        id,
-        serviceType: "Direct Dispatch",
-        techName,
-        techUid: currentUser ? currentUser.uid : null,
-        jobDate,
-        custName,
-        custPhone,
-        siteAddress,
-        serviceLabel,
-        qty,
-        grossTotal,
-        adminFee,
-        techNet,
-        transport,
-        jobNotes,
-        status: "Assigned",
-        createdAt: serverTimestamp()
-      };
-
-      await setDoc(doc(db, "dispatches", id), job);
-      document.getElementById("dispatchForm").reset();
-      recalc();
-      sendWhatsAppSlip(id);
+        `;
+      }).join("");
     };
 
     window.updateStatus = async function (id, newStatus) {
@@ -678,42 +821,50 @@
 
       const list = document.getElementById("jobList");
       if (filtered.length === 0) {
-        list.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">No dispatches yet. Accept an incoming booking above or create a job order on the left.</div>`;
+        list.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">No dispatches yet. Accept an incoming booking above.</div>`;
         return;
       }
 
-      list.innerHTML = filtered.map(j => `
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="text-xs font-extrabold text-amber-600">${j.id}</span>
-              <span class="text-xs text-slate-400 mx-1">&bull;</span>
-              <span class="text-xs font-bold text-slate-700">Tech: ${j.techName}</span>
-              <span class="text-xs text-slate-400 mx-1">&bull;</span>
-              <span class="text-xs text-slate-600">${j.jobDate}</span>
+      list.innerHTML = filtered.map(j => {
+        const linkedBooking = j.sourceBookingId ? findBookingRecord(j.sourceBookingId) : null;
+        const chatBookingId = linkedBooking ? (linkedBooking.bookingId || linkedBooking.docId) : (j.sourceBookingId || "");
+
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold text-amber-600">${escapeHtml(j.id)}</span>
+                ${j.sourceBookingId ? `<span class="text-[11px] font-bold text-slate-500 ml-1.5">(${escapeHtml(j.sourceBookingId)})</span>` : ""}
+                <span class="text-xs text-slate-400 mx-1">&bull;</span>
+                <span class="text-xs font-bold text-slate-700">Tech: ${escapeHtml(j.techName)}</span>
+                <span class="text-xs text-slate-400 mx-1">&bull;</span>
+                <span class="text-xs text-slate-600">${escapeHtml(j.jobDate)}</span>
+              </div>
+              <select onchange="updateStatus('${escapeHtml(j.id)}', this.value)" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-300 bg-white">
+                <option value="Assigned" ${j.status === 'Assigned' ? 'selected' : ''}>Assigned</option>
+                <option value="En Route" ${j.status === 'En Route' ? 'selected' : ''}>En Route</option>
+                <option value="Completed" ${j.status === 'Completed' ? 'selected' : ''}>Completed</option>
+              </select>
             </div>
-            <select onchange="updateStatus('${j.id}', this.value)" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-300 bg-white">
-              <option value="Assigned" ${j.status === 'Assigned' ? 'selected' : ''}>Assigned</option>
-              <option value="En Route" ${j.status === 'En Route' ? 'selected' : ''}>En Route</option>
-              <option value="Completed" ${j.status === 'Completed' ? 'selected' : ''}>Completed</option>
-            </select>
+            <div class="text-sm font-extrabold text-slate-900">${escapeHtml(j.custName)} <span class="font-normal text-xs text-slate-500">(${escapeHtml(j.custPhone)})</span></div>
+            <div class="text-xs text-slate-600">${escapeHtml(j.siteAddress)}</div>
+            <div class="text-xs text-slate-700 font-medium">${j.serviceType ? '[' + escapeHtml(j.serviceType) + '] ' : ''}${j.qty}x ${escapeHtml(j.serviceLabel)} ${j.jobNotes ? '— ' + escapeHtml(j.jobNotes) : ''}</div>
+            ${linkedBooking ? renderReceiptBlock(linkedBooking) : ""}
+            <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="space-x-3">
+                <span>Collect: <strong>${peso(j.grossTotal || 0)}</strong></span>
+                ${isAdmin ? `<span class="text-amber-700">Admin 20%: <strong>${peso(j.adminFee || 0)}</strong></span>` : ''}
+                ${isAdmin ? `<span class="text-emerald-700">Tech Net: <strong>${peso(j.techNet || 0)}</strong></span>` : ''}
+              </div>
+              <div class="flex items-center gap-2">
+                ${chatBookingId ? `<button type="button" onclick="openTechChatModal('${escapeHtml(chatBookingId)}', '${escapeHtml(j.custName || "Customer")}')" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold">Chat</button>` : ''}
+                <button type="button" onclick="sendWhatsAppSlip('${escapeHtml(j.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Send Slip</button>
+                ${isAdmin ? `<button type="button" onclick="deleteJob('${escapeHtml(j.id)}')" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
+              </div>
+            </div>
           </div>
-          <div class="text-sm font-extrabold text-slate-900">${j.custName} <span class="font-normal text-xs text-slate-500">(${j.custPhone})</span></div>
-          <div class="text-xs text-slate-600">${j.siteAddress}</div>
-          <div class="text-xs text-slate-700 font-medium">${j.serviceType ? '[' + j.serviceType + '] ' : ''}${j.qty}x ${j.serviceLabel} ${j.jobNotes ? '— ' + j.jobNotes : ''}</div>
-          <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="space-x-3">
-              <span>Collect: <strong>${peso(j.grossTotal || 0)}</strong></span>
-              ${isAdmin ? `<span class="text-amber-700">Admin 20%: <strong>${peso(j.adminFee || 0)}</strong></span>` : ''}
-              ${isAdmin ? `<span class="text-emerald-700">Tech Net: <strong>${peso(j.techNet || 0)}</strong></span>` : ''}
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="sendWhatsAppSlip('${j.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Send Slip</button>
-              ${isAdmin ? `<button onclick="deleteJob('${j.id}')" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
-            </div>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     };
 
     window.exportCSV = function () {
@@ -728,8 +879,6 @@
       a.download = "vsmartlock-dispatch-report.csv";
       a.click();
     };
-
-    recalc();
   </script>
 </body>
 </html>
