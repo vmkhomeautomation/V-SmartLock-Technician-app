@@ -10,9 +10,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter { animation: slideDown 0.25s ease-out forwards; }
   </style>
 </head>
 <body class="antialiased">
+
+  <!-- Floating New Booking Notification Container -->
+  <div id="liveNotifContainer" class="fixed top-20 right-4 left-4 sm:left-auto sm:w-96 z-50 space-y-2 pointer-events-none"></div>
 
   <!-- Firebase Login & Technician Self-Registration Screen -->
   <div id="loginScreen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
@@ -119,6 +127,9 @@
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <span id="roleBadge" class="px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">Signed Out</span>
+        <button id="enableNotifBtn" type="button" onclick="enablePortalNotifications()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold transition shadow">
+          Enable Alerts
+        </button>
         <button id="techChatAdminHeaderBtn" type="button" onclick="openAdminTechChatForSelf()" class="hidden px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-extrabold transition shadow">
           Chat Admin
         </button>
@@ -130,7 +141,7 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-    <!-- Technician ID & Account Status Banner (Shown for non-admin technicians) -->
+    <!-- Technician ID & Account Status Banner -->
     <section id="techIdStatusBanner" class="hidden rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white shadow-sm">
       <div class="space-y-1 text-xs">
         <div class="flex flex-wrap items-center gap-2">
@@ -188,7 +199,7 @@
     </section>
 
     <!-- Incoming Bookings From V-SmartLock Booking App -->
-    <section class="bg-white rounded-2xl border-2 border-amber-400/60 shadow-sm p-6 space-y-4">
+    <section id="incomingBookingsSection" class="bg-white rounded-2xl border-2 border-amber-400/60 shadow-sm p-6 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
           <div class="flex items-center gap-2">
@@ -222,9 +233,7 @@
         </select>
       </div>
 
-      <div id="jobList" class="space-y-3 flex-1">
-        <!-- Rendered by JS -->
-      </div>
+      <div id="jobList" class="space-y-3 flex-1"></div>
     </section>
 
   </main>
@@ -388,6 +397,8 @@
     let allBookings = [];
     let openBookings = [];
     let jobs = [];
+    let knownOpenBookingIds = new Set();
+    let initialBookingsLoaded = false;
     let unsubBookings = null;
     let unsubDispatches = null;
     let unsubTechChat = null;
@@ -399,6 +410,7 @@
     let selectedReceiptBooking = null;
     let pendingRegGovIdDataUrl = "";
     let pendingRegGovIdName = "";
+    let audioCtx = null;
 
     function escapeHtml(str) {
       return String(str || "")
@@ -410,6 +422,114 @@
 
     function peso(n) {
       return "₱" + Math.round(n).toLocaleString("en-PH");
+    }
+
+    // --- Sound + In-App Toast + Browser Notification System ---
+    function playNotificationChime() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const notes = [880, 1174.66, 1318.51];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.12 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.12);
+          osc.stop(now + idx * 0.12 + 0.38);
+        });
+      } catch (_) {}
+    }
+
+    function updateNotificationButtonState() {
+      const btn = document.getElementById("enableNotifBtn");
+      if (!btn) return;
+      if (!("Notification" in window)) {
+        btn.textContent = "Sound Alerts On";
+        return;
+      }
+      if (Notification.permission === "granted") {
+        btn.textContent = "Alerts Active";
+        btn.className = "px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 font-extrabold transition";
+      } else if (Notification.permission === "denied") {
+        btn.textContent = "Alerts Blocked";
+        btn.className = "px-3 py-1.5 rounded-lg bg-slate-800 text-slate-400 border border-slate-700 font-semibold";
+      } else {
+        btn.textContent = "Enable Alerts";
+        btn.className = "px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold transition shadow";
+      }
+    }
+
+    window.enablePortalNotifications = async function () {
+      playNotificationChime();
+      if ("Notification" in window && Notification.permission === "default") {
+        await Notification.requestPermission();
+      }
+      updateNotificationButtonState();
+      showInAppToast(
+        "Notifications Enabled",
+        "Tutunog at magpa-pop up agad ang portal kapag may bagong customer booking."
+      );
+    };
+
+    function showInAppToast(title, body, bookingDocId = "") {
+      const container = document.getElementById("liveNotifContainer");
+      if (!container) return;
+
+      const card = document.createElement("div");
+      card.className = "toast-enter pointer-events-auto bg-slate-950 text-white border-2 border-amber-400 rounded-2xl shadow-2xl p-4 flex items-start justify-between gap-3";
+      card.innerHTML = `
+        <div class="space-y-1 text-xs min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            <span class="font-extrabold text-amber-400 uppercase tracking-wide">${escapeHtml(title)}</span>
+          </div>
+          <p class="text-slate-200 leading-relaxed">${escapeHtml(body)}</p>
+          ${bookingDocId ? `
+            <button type="button" onclick="document.getElementById('incomingBookingsSection').scrollIntoView({behavior:'smooth'}); this.closest('.toast-enter').remove();" class="mt-1.5 px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-[11px]">
+              Tingnan ang Booking
+            </button>
+          ` : ""}
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-0.5">✕</button>
+      `;
+      container.prepend(card);
+      setTimeout(() => {
+        if (card.parentElement) card.remove();
+      }, 10000);
+    }
+
+    function triggerNewBookingNotification(booking) {
+      const bId = booking.bookingId || booking.docId;
+      const title = `Bagong Booking: ${bId}`;
+      const body = `${booking.custName || "Customer"} • ${booking.serviceType || "SmartLock"} • ${booking.siteAddress || "New location"}`;
+
+      playNotificationChime();
+      showInAppToast(title, body, booking.docId);
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          const notif = new Notification(title, {
+            body,
+            tag: bId
+          });
+          notif.onclick = () => {
+            window.focus();
+            const sec = document.getElementById("incomingBookingsSection");
+            if (sec) sec.scrollIntoView({ behavior: "smooth" });
+            notif.close();
+          };
+        } catch (_) {}
+      }
     }
 
     function findBookingRecord(bookingId) {
@@ -429,7 +549,6 @@
       return Boolean(currentTechProfile && currentTechProfile.idVerified === true && currentTechProfile.govIdUrl);
     }
 
-    // --- Compress ID / Image File to Data URL ---
     function compressImageFile(file, maxDim = 1024, quality = 0.75) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1019,10 +1138,28 @@
       if (unsubTechProfile) unsubTechProfile();
       if (unsubAllTechs) unsubAllTechs();
 
+      knownOpenBookingIds = new Set();
+      initialBookingsLoaded = false;
+
       const bookingsRef = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
       unsubBookings = onSnapshot(bookingsRef, (snap) => {
         allBookings = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
         openBookings = allBookings.filter(b => (b.status || "Open") === "Open");
+
+        if (!initialBookingsLoaded) {
+          openBookings.forEach(b => knownOpenBookingIds.add(b.docId));
+          initialBookingsLoaded = true;
+        } else {
+          openBookings.forEach(b => {
+            if (!knownOpenBookingIds.has(b.docId)) {
+              knownOpenBookingIds.add(b.docId);
+              triggerNewBookingNotification(b);
+            }
+          });
+          const currentIds = new Set(openBookings.map(b => b.docId));
+          knownOpenBookingIds = currentIds;
+        }
+
         renderOpenBookings();
         renderJobs();
       });
@@ -1095,6 +1232,7 @@
         }
       }
 
+      updateNotificationButtonState();
       updateTechIdBanner();
       startRealtimeListeners(isAdmin);
     });
@@ -1391,7 +1529,7 @@
                 ${chatBookingId ? `<button type="button" onclick="openTechChatModal('${escapeHtml(chatBookingId)}', '${escapeHtml(j.custName || "Customer")}')" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold">Chat</button>` : ''}
                 <button type="button" onclick="sendWhatsAppSlip('${escapeHtml(j.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Send Slip</button>
                 ${isAdmin ? `<button type="button" onclick="adminReopenBookingFromInstaller('${escapeHtml(j.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Cancel &amp; Reopen</button>` : ''}
-                ${isAdmin ? `<button type="button" onclick="deleteJob('${escapeHtml(j.id)}')" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
+                ${isAdmin ? `<button type="button" onclick="deleteJob('${escapeHtml(j.id)}')" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>` : ''}
               </div>
             </div>
           </div>
